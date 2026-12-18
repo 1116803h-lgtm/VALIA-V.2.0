@@ -4,6 +4,7 @@
   "description": "Identificación, caracterización y valoración de impactos ambientales (MIA). Funciona sin conexión.",
   "lang": "es-MX",
   "dir": "ltr",
+  "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

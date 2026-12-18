@@ -382,7 +382,16 @@ kbd{font-family:var(--mono);background:var(--line-2);border-radius:4px;padding:1
    Con file:// (doble clic) no se registra, pero la app funciona igual. */
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./service-worker.js').catch(function (err) {
+    navigator.serviceWorker.register('./service-worker.js').then(function (reg) {
+      // Aviso cuando se instala una versión nueva de VALIA (solo si ya había una versión controlando la página).
+      reg.addEventListener('updatefound', function () {
+        var nw = reg.installing; if (!nw) return;
+        nw.addEventListener('statechange', function () {
+          if (nw.state === 'activated' && navigator.serviceWorker.controller && window.Toast)
+            Toast.show('Hay una versión nueva de VALIA. Guarda tu trabajo y recarga la página (F5) para usarla.', 'info', 12000);
+        });
+      });
+    }).catch(function (err) {
       console.warn('VALIA: no se pudo registrar el service worker:', err);
     });
   });
@@ -426,7 +435,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 const UID = (p)=> p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const nowISO = ()=> new Date().toISOString();
 const VALIA_LOGO='data:image/jpeg;base64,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';
-const todayStr = ()=> new Date().toISOString().slice(0,10);
+const todayStr = ()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };  // fecha LOCAL (toISOString daría la de UTC: un día de más por la noche en México)
 
 let DB = null;                 // proyecto activo
 let ACTIVE_METHOD = 'CONESA-STD-01';
@@ -1038,7 +1047,7 @@ registerMethod({
     const cshift=Ci-2;                       // 1→−1, 2→0, 3→+1
     let vi=clamp(LV.indexOf(base)+cshift), v=LV[vi];
     let floor=false;
-    if(SVi===2 && LV.indexOf(v)<LV.indexOf('H')){v='H';vi=3;floor=true;}   // piso por salvaguarda
+    if(SVi===2 && nature!=='POS' && LV.indexOf(v)<LV.indexOf('H')){v='H';vi=3;floor=true;}   // piso por salvaguarda (solo daños: un beneficio no se "compensa")
     const abs=ABS[v];
     const N=nature==='POS'?1:-1;
     const cls=this.classify(abs);
@@ -1085,7 +1094,8 @@ registerMethod({
   consistency(cr,impact){
     const out=[];const v=c=>cr[c]?cr[c].value:null;
     if(v('Q')===1) out.push({c:['Q'],lvl:'warn',t:'Confianza muy baja: sobre un impacto significativo esto equivale a NO RESUELTO. Aporte datos o eleve a revisión — la confianza no reduce la significancia (V ≠ Q).'});
-    if(v('SV')===2) out.push({c:['SV'],lvl:'info',t:'Receptor con salvaguarda: se aplica piso de significancia (≥ Alto) y el impacto es NO COMPENSABLE — la compensación no reduce su valor; solo la evitación real lo libera.'});
+    if(v('SV')===2 && impact && impact.nature==='POS') out.push({c:['SV'],lvl:'info',t:'Receptor con salvaguarda: en un impacto positivo no se aplica el piso de significancia (el piso y la no compensabilidad son para daños).'});
+    else if(v('SV')===2) out.push({c:['SV'],lvl:'info',t:'Receptor con salvaguarda: se aplica piso de significancia (≥ Alto) y el impacto es NO COMPENSABLE — la compensación no reduce su valor; solo la evitación real lo libera.'});
     if(v('A')>=4 && v('R')!=null && v('R')<=2) out.push({c:['A','R'],lvl:'info',t:'Cambio severo sobre receptor de baja importancia: la significancia no escala al máximo — la tabla de decisión lo modera (no es una multiplicación).'});
     if(v('C')===3) out.push({c:['C'],lvl:'info',t:'Contexto deteriorante (+1): documente la tendencia previa o la proximidad al umbral que justifica el ajuste.'});
     return out;
@@ -1427,7 +1437,7 @@ const Persist={
     setInterval(()=>this._tick(), this.AUTO_MS);
     window.addEventListener('beforeunload',(e)=>{ if(this._dirty){ e.preventDefault(); e.returnValue=''; } });
   },
-  restore(){ try{ const s=localStorage.getItem('valia:autosave'); if(s) return JSON.parse(s);}catch(e){} return null; },
+  restore(){ try{ const s=localStorage.getItem('valia:autosave'); if(s) return JSON.parse(s);}catch(e){ console.warn('VALIA:',e); } return null; },
   // --- Guardado en archivo real (File System Access API con respaldo a descarga) ---
   _fileHandle:null,   // referencia al archivo elegido con "Guardar como…"; permite que "Guardar" lo actualice
   _suggestedName(){ return (DB&&(DB.project.code||DB.project.name)||'proyecto').replace(/[^\w\-]+/g,'_')+'.valia.json'; },
@@ -1483,7 +1493,18 @@ const Persist={
       return this.saveAs();
     }
   },
-  async open(){
+  // ¿El proyecto tiene algo capturado? (se usa para avisos y para restaurar el respaldo)
+  _hasContent(d){ return !!(d && ((d.project&&(d.project.name||d.project.code)) || ['stages','activities','factors','impacts','measures'].some(k=>Array.isArray(d[k])&&d[k].length))); },
+  // Guarda una copia del proyecto actual antes de reemplazarlo (Abrir / Nuevo), para poder recuperarlo.
+  _keepPrevious(d){ d=d||DB; try{ if(this._hasContent(d)) localStorage.setItem('valia:anterior', JSON.stringify(d)); }catch(e){ console.warn('VALIA: no se pudo guardar la copia del proyecto anterior',e); } },
+  open(){
+    if(DB && this._dirty && this._hasContent(DB)){
+      confirmBox('Tienes cambios sin guardar en archivo. Si abres otro proyecto, el actual se reemplaza (queda una copia para recuperarlo desde la pantalla Proyecto). ¿Abrir de todos modos?',()=>this._open(),'Abrir otro proyecto');
+      return;
+    }
+    return this._open();
+  },
+  async _open(){
     // Con soporte: el explorador devuelve un "handle" y así "Guardar" actualizará el archivo abierto.
     if(this._hasFSA() && ('showOpenFilePicker' in window)){
       try{
@@ -1499,21 +1520,28 @@ const Persist={
     const r=new FileReader();
     r.onload=()=>{
       try{
-        const d=JSON.parse(r.result);
-        if(!d.schema||!d.project){throw new Error('formato');}
-        DB=migrate(d); ACTIVE_METHOD=DB.method||'CONESA-STD-01';
+        let d;
+        try{ d=JSON.parse(r.result); }catch(e){ throw new Error('el archivo no es JSON'); }
+        if(!d||!d.schema||!d.project){throw new Error('no es un proyecto VALIA');}
+        // Carga atómica: si algo falla, se vuelve al proyecto anterior sin perder nada.
+        const prev={DB,M:ACTIVE_METHOD,cur:currentImpactId};
+        try{
+          const nd=migrate(d); DB=nd; ACTIVE_METHOD=DB.method||'CONESA-STD-01'; currentImpactId=null;
+          recalcAll();
+        }catch(e){ DB=prev.DB; ACTIVE_METHOD=prev.M; currentImpactId=prev.cur; Router.refresh(); throw e; }
+        Persist._keepPrevious(prev.DB);               // copia del proyecto que se reemplaza
         Persist._fileHandle=handle||null;   // recuerda el archivo abierto (si lo hay) para "Guardar"
         currentImpactId=null; Persist._dirty=false; Persist._lastFileSave=null; Router._scroll={};
-        recalcAll(); Nav.render(); Router.go('project'); Persist.autosave();
+        Nav.render(); Router.go('project'); Persist.autosave();
         Toast.show('Proyecto cargado: '+(DB.project.name||DB.project.code||'sin nombre'));
-      }catch(e){ Toast.show('Archivo no válido','err'); }
+      }catch(e){ console.warn('VALIA: no se pudo abrir el archivo',e); Toast.show('Archivo no válido'+(e&&e.message?': '+e.message:''),'err',6000); }
     };
     r.readAsText(file);
   },
   newProject(){
-    const go=()=>{ DB=blankProject(); ACTIVE_METHOD='CONESA-STD-01'; DB.method=ACTIVE_METHOD; Persist._fileHandle=null; Persist._dirty=false; Persist._lastFileSave=null; currentImpactId=null; Router._scroll={};
+    const go=()=>{ Persist._keepPrevious(); DB=blankProject(); ACTIVE_METHOD='CONESA-STD-01'; DB.method=ACTIVE_METHOD; Persist._fileHandle=null; Persist._dirty=false; Persist._lastFileSave=null; currentImpactId=null; Router._scroll={};
       Nav.render(); Router.go('project'); Persist.autosave(); Toast.show('Nuevo proyecto creado'); };
-    if(DB && (DB.impacts.length||DB.project.name)) confirmBox('¿Crear un proyecto nuevo? Se perderán los cambios no guardados en archivo.',go,'Crear nuevo');
+    if(this._hasContent(DB)) confirmBox('¿Crear un proyecto nuevo? Se perderán los cambios no guardados en archivo.',go,'Crear nuevo');
     else go();
   }
 };
@@ -1544,6 +1572,9 @@ function migrate(d){ // asegura arrays presentes + compatibilidad con esquema de
       if(!m.status) m.status='ACTIVE';
     }); }
   d.assessments=d.assessments.filter(a=>!a._new);
+  { const ids=new Set(d.impacts.map(i=>i.id));   // limpia huérfanos que dejaban versiones anteriores al borrar etapas/actividades/factores
+    d.assessments=d.assessments.filter(a=>ids.has(a.impact_id));
+    d.measures.forEach(m=>{ m.impact_ids=m.impact_ids.filter(x=>ids.has(x)); }); }
   if(d.project) Team.normalize(d.project);
   if(d.med_base_version===undefined) d.med_base_version=(typeof CATALOG_MED!=='undefined'?CATALOG_MED.ver:'');
   // Compatibilidad: actividades del esquema antiguo tenían stage_id directo. Se les crea un componente "General".
@@ -1621,7 +1652,7 @@ const Nav={
     if(!DB)return '';
     const c={stages:DB.activities.length,factors:DB.factors.length,impacts:DB.impacts.length,
              matrix:DB.interactions.filter(i=>i.exists).length,
-             assess:DB.assessments.filter(a=>a.type==='INITIAL'&&a.cls).length,
+             assess:DB.impacts.filter(i=>{const a=Data.initialAssess(i.id);return a&&a.complete;}).length,
              measures:DB.measures.length}[id];
     return (c!=null&&c>0)?`<span class="badge">${c}</span>`:'';
   }
@@ -1678,6 +1709,12 @@ const Data={
   initialAssess:(impId)=>DB.assessments.find(a=>a.impact_id===impId&&a.type==='INITIAL'&&a.method===ACTIVE_METHOD),
   residualAssess:(impId)=>DB.assessments.find(a=>a.impact_id===impId&&a.type==='RESIDUAL'&&a.method===ACTIVE_METHOD),
   measuresOf:(impId)=>DB.measures.filter(m=>(m.impact_ids||[]).includes(impId)),
+  // Retira impactos junto con lo que depende de ellos (valoraciones y vínculos de medidas) para no dejar datos huérfanos.
+  dropImpacts:(pred)=>{ const gone=new Set(DB.impacts.filter(pred).map(i=>i.id)); if(!gone.size)return 0;
+    DB.impacts=DB.impacts.filter(i=>!gone.has(i.id));
+    DB.assessments=DB.assessments.filter(a=>!gone.has(a.impact_id));
+    DB.measures.forEach(m=>{ m.impact_ids=(m.impact_ids||[]).filter(x=>!gone.has(x)); });
+    return gone.size; },
   factorLabel:(f)=>f? (f.medium?`${f.component} · ${f.name}`:f.name) : '—',
   activityPath:(act)=>{const c=Data.componentOf(act),s=c?Data.stage(c.stage_id):null;return [s&&s.name,c&&c.name].filter(Boolean).join(' › ');}
 };
@@ -2350,7 +2387,7 @@ Screens._delStage=function(id){
   const comps=Data.componentsOf(id); const acts=Data.activitiesOf(id);
   confirmBox(`Eliminar esta etapa${comps.length?', sus '+comps.length+' componente(s)':''}${acts.length?' y '+acts.length+' actividad(es)':''}? Las interacciones e impactos asociados también se retirarán.`,()=>{
     const actIds=acts.map(a=>a.id); const compIds=comps.map(c=>c.id);
-    DB.impacts=DB.impacts.filter(i=>!actIds.includes(i.activity_id));
+    Data.dropImpacts(i=>actIds.includes(i.activity_id));
     DB.interactions=DB.interactions.filter(x=>!actIds.includes(x.activity_id));
     DB.activities=DB.activities.filter(a=>!compIds.includes(a.component_id));
     DB.components=DB.components.filter(c=>c.stage_id!==id);
@@ -2379,7 +2416,7 @@ Screens._delComponent=function(id){
   const acts=Data.activitiesOfComponent(id);
   confirmBox(`Eliminar este componente${acts.length?' y sus '+acts.length+' actividad(es)':''}? Las interacciones e impactos asociados también se retirarán.`,()=>{
     const actIds=acts.map(a=>a.id);
-    DB.impacts=DB.impacts.filter(i=>!actIds.includes(i.activity_id));
+    Data.dropImpacts(i=>actIds.includes(i.activity_id));
     DB.interactions=DB.interactions.filter(x=>!actIds.includes(x.activity_id));
     DB.activities=DB.activities.filter(a=>a.component_id!==id);
     DB.components=DB.components.filter(c=>c.id!==id);
@@ -2409,7 +2446,7 @@ Screens._saveQuickAdd=function(componentId){
 Screens._actset=function(id,k,v){const a=Data.activity(id);if(a){a[k]=v;touch();}};
 Screens._delAct=function(id){
   const imps=DB.impacts.filter(i=>i.activity_id===id);
-  const doIt=()=>{ DB.impacts=DB.impacts.filter(i=>i.activity_id!==id); DB.interactions=DB.interactions.filter(x=>x.activity_id!==id);
+  const doIt=()=>{ Data.dropImpacts(i=>i.activity_id===id); DB.interactions=DB.interactions.filter(x=>x.activity_id!==id);
     DB.activities=DB.activities.filter(a=>a.id!==id); audit('delete','activity',id); touch(); Router.refresh(); };
   if(imps.length) confirmBox(`Esta actividad tiene ${imps.length} impacto(s). ¿Eliminar de todos modos?`,doIt,'Eliminar',true); else doIt();
 };
@@ -2511,7 +2548,7 @@ Screens._bulkAdd=function(){
 };
 Screens._delFactor=function(id){
   const imps=DB.impacts.filter(i=>i.factor_id===id);
-  const doIt=()=>{ DB.impacts=DB.impacts.filter(i=>i.factor_id!==id); DB.interactions=DB.interactions.filter(x=>x.factor_id!==id);
+  const doIt=()=>{ Data.dropImpacts(i=>i.factor_id===id); DB.interactions=DB.interactions.filter(x=>x.factor_id!==id);
     DB.factors=DB.factors.filter(f=>f.id!==id); touch(); Nav.render(); Router.refresh(); };
   if(imps.length) confirmBox(`Este factor tiene ${imps.length} impacto(s). ¿Eliminar de todos modos?`,doIt,'Eliminar',true); else doIt();
 };
@@ -3318,7 +3355,7 @@ const ImgExport={
       img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgString);
     });
   },
-  downloadBlob(blob,name){const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();},100);},
+  downloadBlob(blob,name){const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},1000);},
   async downloadSvgAsPng(svgString,name){try{const b=await ImgExport.svgToPngBlob(svgString);ImgExport.downloadBlob(b,name);Toast.show('Imagen descargada: '+name);}catch(e){Toast.show('No se pudo generar la imagen','err');}}
 };
 // Empaquetador ZIP mínimo (método STORE, sin compresión) — sin librerías externas
@@ -4170,7 +4207,7 @@ const PVA={
           ${m.ie?`<option value="IE">Eficacia — ${esc(m.ie)}${m.iem?' (meta '+esc(m.iem)+')':''}</option>`:''}
           ${m.ic?`<option value="IC">Cumplimiento — ${esc(m.ic)}${m.icm?' (meta '+esc(m.icm)+')':''}</option>`:''}
         </select></div>
-        <div class="field"><label>Fecha</label><input type="date" id="evDate" value="${nowISO().slice(0,10)}"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="evDate" value="${todayStr()}"></div>
       </div>
       <div class="field"><label>Resultado observado</label><input type="text" id="evResult" placeholder="Valor o condición medida"></div>
       <div class="grid2">
@@ -4236,7 +4273,7 @@ const PVA={
   _doClose(id){
     const ca=(DB.corrective||[]).find(c=>c.id===id); if(!ca)return;
     const ev=(($('#caClose')||{}).value||'').trim();
-    ca.closed=true; ca.closed_date=nowISO().slice(0,10); ca.closure=ev;
+    ca.closed=true; ca.closed_date=todayStr(); ca.closure=ev;
     touch(); Modal.close(); Router.refresh(); Toast.show('Acción correctiva cerrada.');
   },
   reopenCA(id){ const ca=(DB.corrective||[]).find(c=>c.id===id); if(!ca)return; ca.closed=false; ca.closed_date=''; touch(); Router.refresh(); }
@@ -4245,7 +4282,7 @@ const PVA={
 /* ---- Fase 8: Exportadores del Plan de Manejo (Word/Excel offline) ---- */
 const PMAExport={
   _proj(){ return DB.project||{}; },
-  _date(){ return (nowISO()||'').slice(0,10); },
+  _date(){ return todayStr(); },
   _esc(s){ return esc(s==null?'':String(s)); },
   _word(title,body){
     return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${PMAExport._esc(title)}</title>
@@ -4509,7 +4546,7 @@ const Review={
     // ---- CONSISTENCIA (reglas del método) ----
     DB.assessments.filter(a=>a.method===M.id&&a.complete).forEach(a=>{
       const imp=Data.impact(a.impact_id); if(!imp)return;
-      let flags=[]; try{ flags=M.consistency(a.criteria,imp)||[]; }catch(e){}
+      let flags=[]; try{ flags=M.consistency(a.criteria,imp)||[]; }catch(e){ console.warn('VALIA:',e); }
       const tipo=a.type==='RESIDUAL'?' (residual)':'';
       flags.forEach(fl=>{ const cr=Review.critsOf(M,fl);
         if(fl.lvl==='err') add('alta','Consistencia',fl.t+tipo,IMP(imp,a.type,cr),'Corrige el valor del criterio indicado.');
@@ -4517,7 +4554,7 @@ const Review={
         else if(fl.lvl==='info' && cr.length && cr.every(c=>!((a.criteria[c]||{}).justification||'').trim()))
           add('baja','Consistencia',fl.t+tipo,IMP(imp,a.type,cr),`Documenta el motivo en la justificación de ${cr.join(', ')}.`);
       });
-      try{ const r=M.calculate(a.criteria,a.nature); if(r&&a.score!=null&&r.score!==a.score) add('media','Consistencia',`El valor guardado (${a.score}) no coincide con el recálculo (${r.score}).`,IMP(imp,a.type),'Abre la valoración: se recalcula al entrar.'); }catch(e){}
+      try{ const r=M.calculate(a.criteria,a.nature); if(r&&a.score!=null&&r.score!==a.score) add('media','Consistencia',`El valor guardado (${a.score}) no coincide con el recálculo (${r.score}).`,IMP(imp,a.type),'Abre la valoración: se recalcula al entrar.'); }catch(e){ console.warn('VALIA:',e); }
     });
 
     // ---- MATRIZ ----
@@ -4566,7 +4603,7 @@ const Review={
     });
 
     // ---- PVA ----
-    const today=nowISO().slice(0,10);
+    const today=todayStr();
     (DB.corrective||[]).forEach(ca=>{ if(!ca.closed){
       if(ca.due&&ca.due<today) add('alta','PVA',`Acción correctiva vencida sin cerrar (venció ${ca.due}).`,{kind:'corrective',id:ca.id,mid:ca.measure_id},'Ejecútala y ciérrala con evidencia, o reprográmala.');
       if(!ca.responsible) add('baja','PVA','Acción correctiva sin responsable asignado.',{kind:'corrective',id:ca.id,mid:ca.measure_id},'Asigna responsable y fecha de verificación.');
@@ -4930,18 +4967,22 @@ const Export={
     const blob=new Blob(['\ufeff'+content],{type:mime});
     const a=el('a',{href:URL.createObjectURL(blob),download:name});
     document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     Toast.show('Archivo exportado: '+name);
   },
   _csv(rows){ return rows.map(r=>r.map(c=>{const s=(c==null?'':String(c));return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}).join(',')).join('\n'); },
+  // Naturaleza según el método: RIAM y Leopold la toman del signo del resultado; los demás, del impacto.
+  _nat(i,as,M){ if(M.usesNature===false){ const sg=Math.sign((as&&as.score)||0); return sg>0?'Positivo':sg<0?'Negativo':'Sin cambio'; } return i.nature==='POS'?'Positivo':'Negativo'; },
   _base(){ return (DB.project.code||DB.project.name||'valia').replace(/[^\w\-]+/g,'_'); },
   matrixCSV(){
     const M=getMethod();
-    const head=['ID','Impacto','Etapa','Actividad','Factor','Medio','Componente','Naturaleza',...M.criteria.map(c=>c.code),'I','|I|','Clasificacion'];
+    const SL=M.scoreLabel||'I';
+    const head=['ID','Impacto','Etapa','Actividad','Factor','Medio','Componente','Naturaleza',...M.criteria.map(c=>c.code),SL,'|'+SL+'|','Clasificacion'];
     const rows=[head];
     DB.impacts.forEach(i=>{const as=Data.initialAssess(i.id);if(!as||!as.complete)return;
       const a=Data.activity(i.activity_id),f=Data.factor(i.factor_id),st=a?Data.stageOf(a):null;
       const medio=f?(Catalog.medioLabel(f.medium)||''):''; const comp=f?(f.component||''):'';
-      rows.push([i.id,i.name,st?st.name:'',a?a.name:'',f?f.name:'',medio,comp,i.nature==='POS'?'Positivo':'Negativo',
+      rows.push([i.id,i.name,st?st.name:'',a?a.name:'',f?f.name:'',medio,comp,Export._nat(i,as,M),
         ...M.criteria.map(c=>{const e=as.criteria[c.code]||{};return (e.value||0)+(e.modifier||0);}),
         as.score,as.abs,M.clsInfo(as.cls).label]);
     });
@@ -4952,7 +4993,7 @@ const Export={
     const rows=[['ID','Impacto','Naturaleza','Criterio','Valor','Modificador','Categoria','Justificacion','Fuente','Confianza']];
     DB.impacts.forEach(i=>{const as=Data.initialAssess(i.id);if(!as)return;
       M.criteria.forEach(c=>{const e=as.criteria[c.code]||{};
-        rows.push([i.id,i.name,i.nature==='POS'?'Positivo':'Negativo',c.code,e.value==null?'':e.value,e.modifier||0,e.category||'',e.justification||'',e.source||'',e.confidence||'']);
+        rows.push([i.id,i.name,Export._nat(i,as,M),c.code,e.value==null?'':e.value,e.modifier||0,e.category||'',e.justification||'',e.source||'',e.confidence||'']);
       });
     });
     this._dl(this._base()+'_impactos_criterios.csv',this._csv(rows)); Modal.close();
@@ -5436,7 +5477,7 @@ const Report={
 function boot(){
   Method.populateSelector();
   const saved=Persist.restore();
-  if(saved && saved.impacts && (saved.impacts.length || (saved.project&&saved.project.name))){
+  if(saved && saved.project && Persist._hasContent(saved)){
     DB=migrate(saved); ACTIVE_METHOD=DB.method||'CONESA-STD-01'; recalcAll();
     Nav.render(); Router.go('project');
     Toast.show('Se restauró tu último proyecto en curso','info',4000);
@@ -5562,7 +5603,7 @@ const Norm={
   isSevere(cls){ const M=getMethod(); return (M.severeIds||[]).includes(cls); },
   isSigCls(cls){ const M=getMethod(); return (M.severeIds||[]).includes(cls)||/^MODERAD/.test(cls||''); },
   clsLabel(cls){ const M=getMethod(); const c=M.clsInfo?M.clsInfo(cls):null; return c?c.label:(cls||''); },
-  noCompensable(imp){ let t=''; try{ t=(typeof VCore!=='undefined')?VCore.flagFor(imp).type:''; }catch(e){}
+  noCompensable(imp){ let t=''; try{ t=(typeof VCore!=='undefined')?VCore.flagFor(imp).type:''; }catch(e){ console.warn('VALIA:',e); }
     if(t)return 'salvaguarda VALIA-Core: '+(VCore.salvShort?VCore.salvShort(t):t);
     if(/manglar/i.test(Norm.txt(imp)))return 'manglar (NOM-022)';
     const sp=(DB.norm.especies||[]).find(s=>(s.impact_ids||[]).includes(imp.id)&&(s.cat==='E'||s.cat==='P'));
@@ -5677,7 +5718,7 @@ const Norm={
       n.instrumentos.filter(x=>!x.compat||x.compat==='SIN').forEach(x=>F(`Instrumento sin análisis de congruencia: ${x.tipo}${x.name?' · '+x.name:''}.`,NM('nm-ins'),x.id));
       n.instrumentos.filter(x=>x.compat==='COND'&&!(x.criterio||'').trim()).forEach(x=>F(`Instrumento con compatibilidad condicionada sin indicar el criterio o condición: ${x.tipo}${x.name?' · '+x.name:''}.`,NM('nm-ins'),x.id+'>c')); });
     // C-11 Especies sin vincular
-    R('C-11',(F,NA)=>{ let declared=false; try{ declared=(DB.vcore.salvaguardas||[]).some(s=>s.tipo==='ESPECIE_RIESGO'); }catch(e){}
+    R('C-11',(F,NA)=>{ let declared=false; try{ declared=(DB.vcore.salvaguardas||[]).some(s=>s.tipo==='ESPECIE_RIESGO'); }catch(e){ console.warn('VALIA:',e); }
       if(!n.especies.length&&!declared){ NA('No hay especies en riesgo registradas ni declaradas en salvaguardas.'); return; }
       if(!n.especies.length&&declared) F('Se declaró la salvaguarda «Especie en riesgo (NOM-059)» y no se registraron las especies.',NM('nm-esp'),'decl');
       n.especies.filter(s=>!(s.impact_ids||[]).length).forEach(s=>F(`La especie «${s.name}» (${s.grupo}, NOM-059 ${s.cat}) no está vinculada a ningún impacto.`,NM('nm-esp'),s.id));
@@ -5976,7 +6017,7 @@ Report._lgpeja=function(){
 Report._buildBase=Report.build;
 Report.build=function(){ const h=Report._buildBase(); return h.replace(/<\/div>\s*$/, Report._lgpeja()+'</div>'); };
 Screens._reportBase=Screens.report;
-Screens.report=function(){ const h=Screens._reportBase(); let r=null; try{ r=Norm.run(); }catch(e){}
+Screens.report=function(){ const h=Screens._reportBase(); let r=null; try{ r=Norm.run(); }catch(e){ console.warn('VALIA:',e); }
   if(!r||(!r.counts.NEG&&!r.counts.CONT))return h;
   const alert=`<div class="alert ${r.counts.NEG?'err':'warn'}" style="margin-bottom:16px"><span class="ai">§</span><span>Verificación normativa LGPEJA: <b>${r.counts.NEG} causa(s) de negativa</b> y <b>${r.counts.CONT} contenido(s) obligatorio(s)</b> sin atender. El anexo de cumplimiento del reporte los mostrará como abiertos. <a href="#" onclick="Router.go('normrev');return false">Ver verificación</a></span></div>`;
   let i=h.indexOf('<div class="alert'); if(i<0) i=h.indexOf('<div class="card"'); if(i<0) return alert+h;
@@ -5984,7 +6025,7 @@ Screens.report=function(){ const h=Screens._reportBase(); let r=null; try{ r=Nor
 
 /* ---------- Paquete para IA externa: incluye la verificación normativa ---------- */
 Review._packageBase=Review.packageText;
-Review.packageText=function(){ let t=''; try{ t=Review._packageBase(); }catch(e){}
+Review.packageText=function(){ let t=''; try{ t=Review._packageBase(); }catch(e){ console.warn('VALIA:',e); }
   const r=Norm.run(); const L=[]; L.push(''); L.push('## VERIFICACIÓN NORMATIVA — '+NORM_PROFILE.id+' v'+NORM_PROFILE.version+' ('+NORM_PROFILE.ley+')');
   L.push(`Cumplimiento: ${r.pct}% (${r.okRules}/${r.applicable} requisitos aplicables). Abiertos: ${r.counts.NEG} negativa, ${r.counts.CONT} contenido, ${r.counts.PROC} trámite, ${r.counts.OBS} observación.`);
   r.H.forEach(h=>L.push(`- [${NORM_PROFILE.levels[h.lvl].short}] ${h.rule.id} · Art. ${h.rule.art}: ${h.msg}`));
@@ -6034,14 +6075,14 @@ PMA.setCat=function(id,val){ _pmaSetCatBase(id,val); if(document.querySelector('
   const rv=SCREENS.find(s=>s.id==='review'); if(rv) rv.label='Revisión técnica';
   const j=SCREENS.findIndex(s=>s.id==='review'); if(!SCREENS.some(s=>s.id==='normrev')) SCREENS.splice(j+1,0,{id:'normrev',grp:'Manejo',n:'13',icon:'§',label:'Revisión normativa'}); })();
 // La barra guiada normativa se actualiza en cada redibujo; la técnica cierra la normativa al iniciarse
-Router._refreshBase=Router.refresh; Router.refresh=function(){ Router._refreshBase.apply(Router,arguments); try{ Norm._bar(); }catch(e){} };
+Router._refreshBase=Router.refresh; Router.refresh=function(){ Router._refreshBase.apply(Router,arguments); try{ Norm._bar(); }catch(e){ console.warn('VALIA:',e); } };
 Review._goBase=Review.go; Review.go=function(key){ Norm._nav=null; const b=document.getElementById('nmbar'); if(b)b.remove(); return Review._goBase(key); };
 // Nav: contador de hallazgos normativos abiertos en el paso 13
-Nav._badgeBase=Nav.badge; Nav.badge=function(id){ if(id==='normrev'&&DB){ try{ const c=Norm.run().counts; const n=c.NEG+c.CONT; if(n) return `<span class="badge" style="background:${c.NEG?'#C0392B':'#D9781E'};color:#fff">${n}</span>`; }catch(e){} return ''; } return Nav._badgeBase(id); };
+Nav._badgeBase=Nav.badge; Nav.badge=function(id){ if(id==='normrev'&&DB){ try{ const c=Norm.run().counts; const n=c.NEG+c.CONT; if(n) return `<span class="badge" style="background:${c.NEG?'#C0392B':'#D9781E'};color:#fff">${n}</span>`; }catch(e){ console.warn('VALIA:',e); } return ''; } return Nav._badgeBase(id); };
 const _migrateBase=migrate; migrate=function(d){ d=_migrateBase(d); const keep=DB; DB=d; try{ Norm.ensure(); }finally{ DB=keep; } return d; };
 const _blankBase=blankProject; blankProject=function(){ const d=_blankBase(); d.norm=Norm.blank(); d.norm_ok={}; return d; };
 Screens._projectBase=Screens.project;
-Screens.project=function(){ const h=Screens._projectBase(); let r=null; try{ r=Norm.run(); }catch(e){}
+Screens.project=function(){ const h=Screens._projectBase(); let r=null; try{ r=Norm.run(); }catch(e){ console.warn('VALIA:',e); }
   const c=r?r.counts:{NEG:0,CONT:0,PROC:0,OBS:0};
   return h+`<div class="card"><div class="hd"><h3>Marco normativo · ${esc(NORM_PROFILE.id)}</h3><span class="desc">${esc(NORM_PROFILE.ley)}</span></div><div class="bd">
     <div class="nm-bstat" style="margin-bottom:10px"><span class="nm-pill nneg">${c.NEG} negativa</span><span class="nm-pill ncont">${c.CONT} contenido</span><span class="nm-pill nproc">${c.PROC} trámite</span><span class="nm-pct">Cumplimiento ${r?r.pct:0}%</span></div>
@@ -6286,13 +6327,52 @@ Screens.assess=function(){ const h=Screens._assessBaseSA(); const imp=currentImp
 Causal.TYPE_STYLE.EXTERNAL={fill:'#F3E8F6',stroke:'#7B3F8C',text:'#5B2A6A',lbl:'Presión externa'};
 Causal._aliveBaseSA=Causal._alive; Causal._alive=function(n){ if(n.type==='EXTERNAL')return !!(DB.sa&&SA.pressure(n.ref_id)); return Causal._aliveBaseSA(n); };
 Causal._labelBaseSA=Causal._label; Causal._label=function(n){ if(n&&n.type==='EXTERNAL'){ const p=DB.sa?SA.pressure(n.ref_id):null; return p?('P'+SA.pIdx(p.id)+' '+(p.name||'Presión externa')):(n.label||'Presión externa'); } return Causal._labelBaseSA(n); };
-Screens._causalBaseSA=Screens.causal; Screens.causal=function(){ try{ SA.syncCausal(); }catch(e){} return Screens._causalBaseSA(); };
+Screens._causalBaseSA=Screens.causal; Screens.causal=function(){ try{ SA.syncCausal(); }catch(e){ console.warn('VALIA:',e); } return Screens._causalBaseSA(); };
 
 /* ---------- Navegación y migración ---------- */
 (function(){ const j=SCREENS.findIndex(s=>s.id==='impacts'); if(!SCREENS.some(s=>s.id==='sa')) SCREENS.splice(j+1,0,{id:'sa',grp:'Evaluación',n:'05B',icon:'⊛',label:'Sistema ambiental'}); })();
 Nav._badgeBaseSA=Nav.badge; Nav.badge=function(id){ if(id==='sa'&&DB){ try{ SA.ensure(); const n=DB.impacts.filter(i=>SA.isNeg(i)&&SA.significant(i)&&SA.status(i)==='PENDING').length; if(n)return `<span class="badge" style="background:#D9781E;color:#fff">${n}</span>`; return DB.sa.presiones.length?`<span class="badge">${DB.sa.presiones.length}</span>`:''; }catch(e){ return ''; } } return Nav._badgeBaseSA(id); };
 const _migrateBaseSA=migrate; migrate=function(d){ d=_migrateBaseSA(d); const keep=DB; DB=d; try{ SA.ensure(); }finally{ DB=keep; } return d; };
 const _blankBaseSA=blankProject; blankProject=function(){ const d=_blankBaseSA(); d.sa=SA.blank(); d.sa._migrated=true; return d; };
+
+/* ============================================================
+   16. RESGUARDO DE DATOS
+   · Pide al navegador almacenamiento persistente (evita que borre el respaldo).
+   · Copia del proyecto anterior al usar Abrir/Nuevo, recuperable desde la pantalla Proyecto.
+   · Aviso si VALIA está abierta en otra pestaña (comparten el mismo respaldo).
+   ============================================================ */
+Persist.prevInfo=function(){ try{ const s=localStorage.getItem('valia:anterior'); if(!s)return null; const d=JSON.parse(s);
+  if(!d||!d.project)return null; if(DB&&DB.project&&d.project.id===DB.project.id)return null;
+  return {name:d.project.name||d.project.code||'Proyecto sin nombre',at:d.project.updated_at||'',imp:(d.impacts||[]).length}; }catch(e){ console.warn('VALIA:',e); return null; } };
+Persist.recoverPrevious=function(){
+  let d=null; try{ d=JSON.parse(localStorage.getItem('valia:anterior')||'null'); }catch(e){ console.warn('VALIA:',e); }
+  if(!d||!d.project){ Toast.show('No hay proyecto anterior para recuperar','warn'); return; }
+  const go=()=>{ const cur=DB; const prev={DB,M:ACTIVE_METHOD};
+    try{ DB=migrate(d); ACTIVE_METHOD=DB.method||'CONESA-STD-01'; recalcAll(); }
+    catch(e){ DB=prev.DB; ACTIVE_METHOD=prev.M; console.warn('VALIA:',e); Toast.show('No se pudo recuperar el proyecto anterior','err'); return; }
+    Persist._keepPrevious(cur);   // intercambio: el que estaba abierto pasa a ser el "anterior"
+    Persist._fileHandle=null; currentImpactId=null; Persist._dirty=true; Persist._lastFileSave=null; Router._scroll={};
+    Nav.render(); Router.go('project'); Persist.autosave();
+    Toast.show('Proyecto recuperado: '+(DB.project.name||DB.project.code||'sin nombre')+'. Guárdalo en archivo (Guardar como…).','ok',6000); };
+  if(Persist._dirty && Persist._hasContent(DB)) confirmBox('El proyecto abierto tiene cambios sin guardar en archivo. Se conservará como "proyecto anterior" para que puedas volver a él. ¿Recuperar el otro?',go,'Recuperar');
+  else go();
+};
+Screens._projectBaseRes=Screens.project;
+Screens.project=function(){ const h=Screens._projectBaseRes(); const pi=Persist.prevInfo(); if(!pi) return h;
+  const when=pi.at?new Date(pi.at).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}):'';
+  const card=`<div class="card"><div class="bd" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px"><b>Proyecto anterior disponible:</b> ${esc(pi.name)}<div class="small muted">${pi.imp} impacto(s)${when?' · último cambio '+esc(when):''}. Se guardó una copia al abrir o crear otro proyecto.</div></div>
+    <button class="btn ghost sm" onclick="Persist.recoverPrevious()">↺ Recuperar proyecto anterior</button></div></div>`;
+  const k=h.indexOf('<div class="card"'); return k>=0? h.slice(0,k)+card+h.slice(k) : card+h; };
+(function(){
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persisted().then(p=>{ if(!p) return navigator.storage.persist(); }).catch(e=>console.warn('VALIA:',e)); }catch(e){ console.warn('VALIA:',e); }
+  let warned=false; const warn=()=>{ if(warned)return; warned=true;
+    Toast.show('VALIA está abierta en otra pestaña o ventana. Usa solo una: ambas comparten el respaldo automático y una puede sobrescribir los cambios de la otra.','warn',12000); };
+  try{ if('BroadcastChannel' in window){ const bc=new BroadcastChannel('valia');
+      bc.onmessage=(ev)=>{ if(ev.data==='hola'){ bc.postMessage('aqui'); warn(); } else if(ev.data==='aqui') warn(); };
+      bc.postMessage('hola'); } }catch(e){ console.warn('VALIA:',e); }
+  window.addEventListener('storage',(ev)=>{ if(ev.key==='valia:autosave') warn(); });
+})();
 
 </script>
 

@@ -1,6 +1,7 @@
 /* VALIA · Service Worker — funcionamiento sin conexión
    Sube la versión (CACHE) cada vez que publiques una nueva app para forzar refresco. */
-const CACHE = 'valia-v3';
+const CACHE = 'valia-v4';
+const NAV_TIMEOUT_MS = 4000;   // espera máxima a la red al abrir la app
 const ASSETS = [
   './',
   './index.html',
@@ -33,19 +34,24 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
 
   if (req.mode === 'navigate') {
+    // Primero la red, pero sin esperar indefinidamente: si la red tarda más de
+    // NAV_TIMEOUT_MS se muestra la copia sin conexión y la descarga sigue en
+    // segundo plano para que la próxima apertura ya tenga la versión nueva.
+    const network = fetch(req).then((res) => {
+      // Solo guarda respuestas válidas: un 404 o error del servidor no debe
+      // reemplazar la copia sin conexión que sí funciona.
+      if (res && res.ok) {
+        const copy = res.clone();
+        return caches.open(CACHE).then((c) => c.put('./index.html', copy)).then(() => res);
+      }
+      return caches.match('./index.html').then((r) => r || res);
+    });
+    e.waitUntil(network.catch(() => {}));
+    const offline = () => caches.match('./index.html').then((r) => r || caches.match('./'));
+    const timeout = new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT_MS))
+      .then(offline).then((r) => r || network);
     e.respondWith(
-      fetch(req)
-        .then((res) => {
-          // Solo guarda respuestas válidas: un 404 o error del servidor no debe
-          // reemplazar la copia sin conexión que sí funciona.
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put('./index.html', copy));
-            return res;
-          }
-          return caches.match('./index.html').then((r) => r || res);
-        })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+      Promise.race([network.catch(() => offline().then((r) => r || Promise.reject(new Error('sin red ni copia')))), timeout])
     );
     return;
   }

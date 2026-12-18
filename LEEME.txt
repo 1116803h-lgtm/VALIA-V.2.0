@@ -2,7 +2,7 @@ VALIA · PWA instalable (funciona sin conexión)
 ===============================================
 
 CÓMO PUBLICARLO EN GITHUB PAGES
-1. Sube TODO el contenido de esta carpeta (los 6 archivos) a tu repositorio,
+1. Sube los 6 archivos de la app a tu repositorio (este LEEME no hace falta),
    en la raíz o en una carpeta (p. ej. /valia).
    Archivos: index.html, manifest.webmanifest, service-worker.js,
              icon-192.png, icon-512.png, icon-maskable-512.png
@@ -21,8 +21,10 @@ SIN CONEXIÓN
 
 ACTUALIZAR A UNA VERSIÓN NUEVA
 - Reemplaza index.html (y lo que cambie) en el repo.
-- Edita service-worker.js y sube el número de versión:  const CACHE = 'valia-v2';
-  (eso obliga a los dispositivos a refrescar la app la próxima vez que haya internet).
+- Edita service-worker.js y sube el número de versión: si dice 'valia-v4',
+  cámbialo a 'valia-v5' (y así cada vez).
+  (eso obliga a los dispositivos a refrescar la app la próxima vez que haya internet;
+  VALIA avisa con un mensaje cuando ya descargó la versión nueva).
 
 NOTA: abrir index.html con doble clic (file://) también funciona, pero SIN el
 botón de "Instalar" ni el modo offline. Para eso hay que servirlo por http(s),
