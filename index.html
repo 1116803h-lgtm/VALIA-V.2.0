@@ -2455,7 +2455,7 @@ Screens.factors=function(){
     </tr>`;
   }).join('') : '';
   return `<div class="page-head"><div class="titles"><div class="step-tag">Paso 03 · Medio ambiente</div><h2>Factores ambientales</h2>
-    <div class="sub">Jerarquía <b>Medio → Componente → Factor</b> tomada de la Base Maestra Ambiental (SEMARNAT/LGEEPA): elige en cascada o escribe libremente con <b>✎ Otro</b>. La sensibilidad se guarda como dato (no entra en la fórmula Conesa).</div></div>
+    <div class="sub">Jerarquía <b>Medio → Componente → Factor</b> tomada de la Base Maestra Ambiental (SEMARNAT · LGPEJA, antes LGEEPA): elige en cascada o escribe libremente con <b>✎ Otro</b>. La sensibilidad se guarda como dato (no entra en la fórmula Conesa).</div></div>
     <div class="rowbtns">
       <button class="btn ghost" onclick="Screens._bulkFactors()">⇉ Agregar desde catálogo</button>
       <button class="btn" onclick="Screens._addFactor()">＋ Nuevo factor</button>
@@ -5451,6 +5451,850 @@ function boot(){
 }
 document.addEventListener('DOMContentLoaded',boot);
 </script>
+<script>
+/* ============================================================
+   13. PERFIL NORMATIVO Y VERIFICACIÓN NORMATIVA · LGPEJA
+   Ley General de Protección Ecológica y Justicia Ambiental (sustituye a la LGEEPA).
+   Fuente del texto: Minuta CD-LXVI-III-1P-161 (Cámara de Diputados 09-12-2026; Senado 10-12-2026).
+   Motor de reglas determinista y explicable: cada hallazgo se liga a un artículo y al dato que lo provoca.
+   El perfil es un bloque de datos con versión; al salir el reglamento se agregan reglas sin tocar el motor.
+   ============================================================ */
+const NORM_PROFILE={
+  id:'LGPEJA-2026', version:'1.1', fecha:'2026-12-18',
+  ley:'Ley General de Protección Ecológica y Justicia Ambiental (LGPEJA)',
+  fuente:'Minuta CD-LXVI-III-1P-161, aprobada por el Congreso de la Unión (9 y 10 de diciembre de 2026). Pendiente de publicación en el DOF y de reglamento.',
+  autoridad:'Procuraduría Federal de Justicia Ambiental (antes PROFEPA)',
+  levels:{
+    NEG: {ord:0,label:'Causa de negativa',short:'Negativa',cls:'nneg',desc:'Encaja en una causal de negativa (art. 57-III, fragmentación, art. 46 no compensable o art. 173-V). La autorización puede negarse.'},
+    CONT:{ord:1,label:'Contenido obligatorio faltante',short:'Contenido',cls:'ncont',desc:'Falta contenido que exigen los arts. 46, 48, 51 o 59. Genera requerimiento de información: 30 días o caducidad (art. 58).'},
+    PROC:{ord:2,label:'Procedencia o trámite',short:'Trámite',cls:'nproc',desc:'Supuesto del art. 45, informe preventivo o exención, versión pública o plazos.'},
+    OBS: {ord:3,label:'Observación',short:'Observación',cls:'nobs',desc:'Buena práctica o riesgo menor en la calidad del expediente.'},
+    PEND:{ord:4,label:'Pendiente de reglamento',short:'Pendiente',cls:'npend',desc:'Requisito que dependerá del reglamento o de lineamientos aún no emitidos. Solo informativo.'}
+  },
+  fracc45:[
+    ['I','Obras hidráulicas, vías generales de comunicación, oleoductos, gasoductos, carboductos y poliductos'],
+    ['II','Industria de hidrocarburos, química, siderúrgica, papelera, azucarera, del cemento, eléctrica, biocombustibles y geotermia'],
+    ['III','Exploración, explotación y beneficio de minerales y sustancias reservadas a la Federación'],
+    ['IV','Tratamiento, confinamiento o eliminación de residuos peligrosos y radiactivos'],
+    ['V','Cambio de uso de suelo en terrenos forestales y aprovechamientos que lo requieran conforme a la LGDFS'],
+    ['VI','Parques industriales con actividades altamente riesgosas'],
+    ['VII','Urbanización, lotificación o desarrollos inmobiliarios que afecten el ecosistema costero delimitado por la Secretaría'],
+    ['VIII','Humedales, lagunas, ríos, lagos, esteros, oasis, cavernas, cuevas y cenotes; litorales, zonas federales y ecosistemas costeros'],
+    ['IX','Áreas naturales protegidas de competencia federal'],
+    ['X','Actividades pesqueras, acuícolas o agropecuarias que pongan en peligro especies o ecosistemas'],
+    ['XI','Bancos de materiales que se abran y cierren con motivo de obras de competencia federal'],
+    ['XII','Otras de competencia federal que puedan causar desequilibrios graves e irreparables (determinación de la Secretaría)']
+  ],
+  receptores:[
+    ['estero','Estero o laguna costera'],['manglar','Manglar'],['humedal','Humedal'],['ramsar','Sitio Ramsar'],
+    ['duna','Duna costera'],['zofemat','Zona federal marítimo-terrestre (ZOFEMAT)'],['cenote','Cenote'],
+    ['caverna','Caverna, cueva o sistema kárstico'],['oasis','Oasis'],['anp','Área natural protegida federal'],
+    ['biocultural','Patrimonio biocultural (comunidades, sitios sagrados, prácticas tradicionales)']
+  ],
+  instrumentos:['Programa de ordenamiento ecológico (UGA)','Programa de desarrollo urbano','Decreto de ANP','Programa de manejo de ANP','Norma oficial mexicana','Ficha Ramsar / plan de manejo','Otro'],
+  evidencias:['Inventario de campo (flora/fauna)','Fotografía georreferenciada','Vuelo de dron / ortomosaico','Análisis de laboratorio','Cartografía / SIG','Base de datos oficial','Referencia bibliográfica','Otra'],
+  // Catálogo de reglas: id, artículo, nivel, requisito (qué exige) y consecuencia
+  rules:[
+    {id:'N-01',art:'57-III-a',lvl:'NEG',req:'Congruencia con ordenamiento ecológico, programas de desarrollo urbano y declaratorias de ANP',why:'Contravenir lo establecido en la ley, reglamentos, NOM y demás disposiciones es causa de negativa.'},
+    {id:'N-02',art:'57-III-b',lvl:'NEG',req:'No propiciar que especies de flora, fauna o funga pasen a categoría de riesgo, ni incrementar sus factores de riesgo',why:'Causa de negativa; abarca cualquier categoría de la NOM-059 (P, A, Pr, E) y los hongos.'},
+    {id:'N-03',art:'57-III-c',lvl:'NEG',req:'Información veraz y congruente (superficies, cantidades, datos)',why:'La falsedad en la información es causa de negativa; las contradicciones internas se leen como falsedad u omisión.'},
+    {id:'N-04',art:'57-III-d',lvl:'NEG',req:'No producir desequilibrios ecológicos o afectaciones graves a ecosistemas, salud pública o patrimonio biocultural',why:'Causa de negativa nueva en la LGPEJA.'},
+    {id:'N-05',art:'57',lvl:'NEG',req:'Evaluación integral, sin fraccionar ni segmentar el proyecto; incluye obras asociadas, complementarias o conexas',why:'La autoridad no autorizará proyectos fraccionados o segmentados para eludir umbrales.'},
+    {id:'N-06',art:'46',lvl:'NEG',req:'Compensación solo de impactos residuales, significativos e inevitables con equivalencia ecológica razonable',why:'No son compensables los impactos sin equivalencia ecológica; la compensación no sustituye la prevención.'},
+    {id:'N-07',art:'173-V-b',lvl:'NEG',req:'Promovente inscrito en el Registro de Infractores debe presentar garantía',why:'Sin garantía, la autoridad rechaza la solicitud.'},
+    {id:'C-01',art:'51',lvl:'CONT',req:'Efectos acumulativos y sinérgicos considerando otros proyectos y presiones pasadas y presentes',why:'Contenido mínimo de la MIA; su ausencia genera requerimiento de información.'},
+    {id:'C-02',art:'51',lvl:'CONT',req:'Impactos residuales de los impactos significativos',why:'La MIA debe contener los efectos residuales.'},
+    {id:'C-03',art:'46',lvl:'CONT',req:'Jerarquía de mitigación justificada escalón por escalón (prevenir → evitar → minimizar → mitigar → compensar → restaurar)',why:'El promovente debe justificar por qué no es posible aplicar o ampliar una medida antes de pasar a la siguiente.'},
+    {id:'C-04',art:'51-II-b',lvl:'CONT',req:'Caracterización de los servicios ambientales o ecosistémicos y relaciones de interdependencia',why:'Contenido mínimo del documento técnico.'},
+    {id:'C-05',art:'51-II-c',lvl:'CONT',req:'Problemática ambiental existente a la que se suman los impactos del proyecto',why:'Contenido mínimo del documento técnico.'},
+    {id:'C-06',art:'51',lvl:'CONT',req:'Estudio de riesgo ambiental en actividades altamente riesgosas',why:'Requisito obligatorio de la MIA en esos casos.'},
+    {id:'C-07',art:'48',lvl:'CONT',req:'Ecosistemas costeros tratados como de alta prioridad de conservación y restauración',why:'La evaluación debe considerarlos prioritarios: medida específica y seguimiento dirigido.'},
+    {id:'C-08',art:'45',lvl:'CONT',req:'Coordinación MIA – cambio de uso de suelo forestal (superficies congruentes con el ETJ)',why:'Ambas autorizaciones son independientes; discrepancias entre expedientes se leen como inconsistencia.'},
+    {id:'C-09',art:'59',lvl:'CONT',req:'Declaración del responsable: sin conflicto de interés, mejores técnicas y evidencia científica verificable',why:'Responsabilidad directa de quien suscribe la MIA.'},
+    {id:'C-10',art:'51-III',lvl:'CONT',req:'Análisis de congruencia con los instrumentos jurídicos y de planeación aplicables',why:'Contenido mínimo; sin él no se puede descartar la causal 57-III-a.'},
+    {id:'C-11',art:'57-III-b',lvl:'CONT',req:'Especies en riesgo vinculadas a los impactos que las afectan',why:'Sin ese vínculo no se puede demostrar que no se incrementan sus factores de riesgo.'},
+    {id:'C-12',art:'57-III-d',lvl:'CONT',req:'Patrimonio biocultural declarado y evaluado como receptor',why:'Si existe en el sitio y no se evalúa, no se puede descartar la causal 57-III-d.'},
+    {id:'C-13',art:'51',lvl:'CONT',req:'Valoración congruente con la acumulación y sinergia registradas en el sistema ambiental',why:'Si el expediente registra presiones concurrentes y la valoración las ignora, el análisis acumulativo queda sin sustento.'},
+    {id:'C-14',art:'51-II-b',lvl:'CONT',req:'Delimitación del sistema ambiental (región ecológica) con su criterio',why:'Contenido mínimo; define el ámbito del análisis acumulativo.'},
+    {id:'P-01',art:'45 / 60',lvl:'PROC',req:'Fracción del art. 45 que activa la evaluación federal',why:'Sin fracción aplicable, la evaluación podría ser de competencia estatal (art. 60).'},
+    {id:'P-02',art:'50 / 52',lvl:'PROC',req:'Revisión de supuestos de exención (art. 50) o informe preventivo (art. 52)',why:'Elegir mal el instrumento retrasa o invalida el trámite.'},
+    {id:'P-03',art:'56',lvl:'PROC',req:'Versión pública de la MIA y reserva justificada de información confidencial',why:'La MIA se pone a disposición del público al integrarse el expediente.'},
+    {id:'P-04',art:'57',lvl:'PROC',req:'Inicio de obra dentro de 5 años (prorrogable una vez)',why:'Si se excede, debe presentarse una nueva manifestación.'},
+    {id:'P-05',art:'47',lvl:'PROC',req:'Modalidad de la manifestación definida',why:'La modalidad determina contenido y procedimiento.'},
+    {id:'O-01',art:'51-II-b',lvl:'OBS',req:'Áreas del proyecto, de influencia y región ecológica congruentes',why:'El área de influencia debe contener al proyecto.'},
+    {id:'O-02',art:'51',lvl:'OBS',req:'Vínculos presión–impacto revisados por el evaluador',why:'Los vínculos sugeridos automáticamente (por factor compartido) deben confirmarse en tipo, grado y mecanismo.'},
+    {id:'X-01',art:'47',lvl:'PEND',req:'Tipos de manifestación y criterios de modalidad regional',why:'Los definirá el reglamento.'},
+    {id:'X-02',art:'173-VI',lvl:'PEND',req:'Metodología y valores de referencia del INECC para medidas de compensación y restauración',why:'Se emitirán por acuerdo general del INECC.'},
+    {id:'X-03',art:'51-IX',lvl:'PEND',req:'Demás requisitos que establezca el reglamento en la materia',why:'Se incorporarán como reglas nuevas al publicarse el reglamento.'}
+  ]
+};
+
+const Norm={
+  _filter:'todas', _k:[], _nav:null,
+  blank(){ return { profile:NORM_PROFILE.id, version:NORM_PROFILE.version, fracc:[], ip:{nom:false,plan:false,parque:false}, exen:{A:false,B:false,C:false},
+    custf:false, custf_ha_mia:'', custf_ha_etj:'', riesgo:false, estudio_riesgo:false, infractor:'NO', etapas:false, integral:false,
+    inicio_anios:'', reservada:false, version_publica:false, sin_obras:false, decl:{conflicto:false,tecnicas:false,evidencia:false},
+    problematica:'', servicios:'', receptores:{}, obras:[], instrumentos:[], especies:[], presiones:[], evidencias:[] }; },
+  ensure(){ if(!DB)return null; const b=Norm.blank(); if(!DB.norm||typeof DB.norm!=='object')DB.norm=b;
+    Object.keys(b).forEach(k=>{ if(DB.norm[k]===undefined)DB.norm[k]=b[k]; });
+    ['obras','instrumentos','especies','presiones','evidencias','fracc'].forEach(k=>{ if(!Array.isArray(DB.norm[k]))DB.norm[k]=[]; });
+    ['ip','exen','decl','receptores'].forEach(k=>{ if(!DB.norm[k]||typeof DB.norm[k]!=='object')DB.norm[k]=b[k]; });
+    if(!DB.norm_ok||typeof DB.norm_ok!=='object')DB.norm_ok={};
+    DB.norm.profile=NORM_PROFILE.id; DB.norm.version=NORM_PROFILE.version; return DB.norm; },
+  rule(id){ return NORM_PROFILE.rules.find(r=>r.id===id); },
+  lvl(k){ return NORM_PROFILE.levels[k]; },
+  // ---------- utilidades de lectura del expediente ----------
+  numv(v){ const n=parseFloat(String(v==null?'':v).replace(',','.')); return isFinite(n)?n:null; },
+  compOf(f){ if(!f)return ''; if(f.component_code)return f.component_code; if(f.code)return String(f.code).split('-')[0];
+    const c=(CATALOG.componentes||[]).find(x=>x.n===f.component); return c?c.c:''; },
+  txt(imp){ const f=Data.factor(imp.factor_id)||{}; return [f.name,f.component,f.code,imp.receptor,imp.name].join(' '); },
+  isCoastal(imp){ const f=Data.factor(imp.factor_id); const c=Norm.compOf(f); if(c==='MAR')return true;
+    if(f&&/^AIA-(07|08|11|12|13|14|15)$/.test(f.code||''))return true;
+    return /(estero|manglar|duna|cenote|caverna|cueva|oasis|coster|litoral|playa|zofemat|marino|laguna|humedal)/i.test(Norm.txt(imp)); },
+  isBiocultural(imp){ const f=Data.factor(imp.factor_id); if(f&&f.code==='PAT-09')return true;
+    return /(biocultural|ind[ií]gena|afromexican|sitio sagrado|pr[aá]cticas tradicionales)/i.test(Norm.txt(imp)); },
+  isEco(imp){ return ['ECO','EAC','BIO','VEG','FAU','AIA','MAR'].includes(Norm.compOf(Data.factor(imp.factor_id))); },
+  isHealth(imp){ const c=Norm.compOf(Data.factor(imp.factor_id)); return c==='POB'||/salud/i.test(Norm.txt(imp)); },
+  neg(imp){ return Reco.natureOf(imp)==='NEG'; },
+  evaluated(){ return DB.impacts.filter(i=>{const a=Data.initialAssess(i.id);return a&&a.complete;}); },
+  sig(imp){ const M=getMethod(); const a=Data.initialAssess(imp.id); return !!(a&&a.complete&&Review.isSig(M,a)); },
+  finalCls(imp){ const r=Data.residualAssess(imp.id); if(r&&r.complete)return {cls:r.cls,res:true}; const a=Data.initialAssess(imp.id); return a&&a.complete?{cls:a.cls,res:false}:null; },
+  isSevere(cls){ const M=getMethod(); return (M.severeIds||[]).includes(cls); },
+  isSigCls(cls){ const M=getMethod(); return (M.severeIds||[]).includes(cls)||/^MODERAD/.test(cls||''); },
+  clsLabel(cls){ const M=getMethod(); const c=M.clsInfo?M.clsInfo(cls):null; return c?c.label:(cls||''); },
+  noCompensable(imp){ let t=''; try{ t=(typeof VCore!=='undefined')?VCore.flagFor(imp).type:''; }catch(e){}
+    if(t)return 'salvaguarda VALIA-Core: '+(VCore.salvShort?VCore.salvShort(t):t);
+    if(/manglar/i.test(Norm.txt(imp)))return 'manglar (NOM-022)';
+    const sp=(DB.norm.especies||[]).find(s=>(s.impact_ids||[]).includes(imp.id)&&(s.cat==='E'||s.cat==='P'));
+    if(sp)return 'especie '+({E:'probablemente extinta en el medio silvestre',P:'en peligro de extinción'})[sp.cat]+' ('+sp.name+')';
+    return ''; },
+  hier(m){ return CatalogMed.hier(m.cat||TYPE2CAT[m.type]||'Mitigación'); },
+  imName(id){ const i=Data.impact(id); return i?i.name:'(impacto eliminado)'; },
+  // ---------- MOTOR ----------
+  run(){
+    const n=Norm.ensure(); const p=DB.project; const M=getMethod();
+    const out=[]; // {rule, status:'NA'|'EVAL'|'PEND', na, findings:[{msg,ref,key}]}
+    const R=(id,fn)=>{ const rule=Norm.rule(id); const ctx={findings:[],na:'',applies:true};
+      const F=(msg,ref,refKey)=>ctx.findings.push({msg,ref:ref||{kind:'norm',anchor:'nm-top'},key:id+'|'+(refKey||ref&&(ref.id||ref.anchor)||'g')+'|'+(refKey?'':msg)});
+      const NA=(why)=>{ctx.applies=false;ctx.na=why;};
+      try{ fn(F,NA); }catch(e){ console.error('Regla',id,e); }
+      out.push({rule,status:rule.lvl==='PEND'?'PEND':(ctx.applies?'EVAL':'NA'),na:ctx.na,findings:ctx.applies?ctx.findings:[]}); };
+    const evald=Norm.evaluated(); const negSig=evald.filter(i=>Norm.neg(i)&&Norm.sig(i));
+    const neg=evald.filter(i=>Norm.neg(i));
+    const IMP=(i,type)=>({kind:'impact',id:i.id,type:type||'INITIAL'});
+    const MEA=(m)=>({kind:'measure',id:m.id});
+    const NM=(a)=>({kind:'norm',anchor:a});
+
+    // N-01 Incompatibilidad con instrumentos
+    R('N-01',(F,NA)=>{ const inc=n.instrumentos.filter(x=>x.compat==='INCOMPAT');
+      if(!n.instrumentos.length){ NA('Sin instrumentos registrados (ver C-10).'); return; }
+      inc.forEach(x=>F(`Instrumento marcado como incompatible: ${x.tipo}${x.name?' · '+x.name:''}${x.criterio?' — '+x.criterio:''}.`,NM('nm-ins'),x.id)); });
+    // N-02 Especies en riesgo
+    R('N-02',(F,NA)=>{ const sp=n.especies.filter(s=>s.cat&&s.cat!=='NA');
+      if(!sp.length){ NA('No hay especies NOM-059 registradas.'); return; }
+      sp.forEach(s=>{ (s.impact_ids||[]).forEach(id=>{ const im=Data.impact(id); if(!im||!Norm.neg(im))return;
+        const ms=Data.measuresOf(id); const fc=Norm.finalCls(im);
+        if(!ms.length) F(`«${s.name}» (${s.grupo}, NOM-059 ${s.cat}) es afectada por «${im.name}» sin medida específica.`,{kind:'pma-impact',id:im.id},s.id+'>'+id+'>m');
+        else if(fc&&Norm.isSigCls(fc.cls)) F(`«${s.name}» (${s.grupo}, NOM-059 ${s.cat}): «${im.name}» ${fc.res?'queda con residual':'no tiene residual y su valoración inicial es'} «${Norm.clsLabel(fc.cls)}»; puede incrementar sus factores de riesgo.`,IMP(im,fc.res?'RESIDUAL':'INITIAL'),s.id+'>'+id+'>r');
+      }); }); });
+    // N-03 Congruencia de datos
+    R('N-03',(F)=>{ const pa=Norm.numv(p.project_area);
+      if(pa){ let sum=0,cnt=0; DB.activities.forEach(a=>{ const v=Norm.numv(a.affected_area); if(v==null)return; const u=(a.affected_unit||'').toLowerCase();
+          if(u==='ha'){sum+=v;cnt++;} else if(u==='m2'||u==='m²'){sum+=v/10000;cnt++;} });
+        if(cnt&&sum>pa*1.05) F(`La suma de superficies afectadas por las actividades (${num(sum,2)} ha) supera el área del proyecto (${num(pa,2)} ha).`,{kind:'project',field:'p_project_area'},'area-act');
+        const cm=Norm.numv(n.custf_ha_mia); if(n.custf&&cm&&cm>pa*1.0001) F(`La superficie de CUSTF declarada (${num(cm,2)} ha) supera el área del proyecto (${num(pa,2)} ha).`,NM('nm-cond'),'area-custf'); }
+      n.especies.forEach(s=>{ (s.impact_ids||[]).forEach(id=>{ if(!Data.impact(id)) F(`La especie «${s.name}» está ligada a un impacto que ya no existe.`,NM('nm-esp'),s.id+'>'+id); }); }); });
+    // N-04 Desequilibrios graves
+    R('N-04',(F,NA)=>{ if(!neg.length){ NA('No hay impactos negativos valorados.'); return; }
+      neg.forEach(im=>{ const fc=Norm.finalCls(im); if(!fc||!Norm.isSevere(fc.cls))return;
+        const sobre=Norm.isBiocultural(im)?'patrimonio biocultural':Norm.isHealth(im)?'salud pública':Norm.isEco(im)?'ecosistemas':'el ambiente';
+        F(`«${im.name}» ${fc.res?'queda con residual':'no tiene residual y su valoración inicial es'} «${Norm.clsLabel(fc.cls)}» sobre ${sobre}.`,IMP(im,fc.res?'RESIDUAL':'INITIAL'),im.id); }); });
+    // N-05 Fragmentación
+    R('N-05',(F)=>{ n.obras.filter(o=>!o.incl&&!(o.just||'').trim()).forEach(o=>F(`Obra ${String(o.tipo||'asociada').toLowerCase()} «${o.name||'(sin nombre)'}» excluida de la evaluación sin justificación.`,NM('nm-obras'),o.id));
+      if(n.etapas&&!n.integral) F('El proyecto se tramita por etapas y no se declara la evaluación integral del total.',NM('nm-cond'),'etapas'); });
+    // N-06 Compensación
+    R('N-06',(F,NA)=>{ const comp=DB.measures.filter(m=>m.cat==='Compensación'||m.type==='COMPENSATION');
+      if(!comp.length){ NA('No hay medidas de compensación.'); return; }
+      comp.forEach(m=>{ (m.impact_ids||[]).forEach(id=>{ const im=Data.impact(id); if(!im)return; const nc=Norm.noCompensable(im);
+          if(nc) F(`«${m.name||'Medida'}» compensa «${im.name}», cuyo receptor no es compensable (${nc}).`,MEA(m),m.id+'>'+id); });
+        if(!(m.comp_equiv||'').trim()) F(`«${m.name||'Medida'}» no declara la equivalencia ecológica de la compensación.`,MEA(m),m.id+'>eq'); }); });
+    // N-07 Registro de infractores
+    R('N-07',(F,NA)=>{ if(n.infractor==='NO'){ NA('El promovente no está inscrito en el Registro de Infractores.'); return; }
+      if(n.infractor==='SI_SIN') F('El promovente está inscrito en el Registro de Infractores y no se ha previsto la garantía del art. 313.',NM('nm-cond'),'infr'); });
+    // C-01 Acumulativos y sinérgicos
+    R('C-01',(F,NA)=>{ if(!negSig.length){ NA('No hay impactos negativos significativos.'); return; }
+      const sa=SA.ensure();
+      if(!sa.presiones.length&&negSig.every(im=>SA.status(im)==='PENDING')){ F(`Hay ${negSig.length} impacto(s) negativo(s) significativo(s) y no se registraron otros proyectos o presiones (pasadas o presentes) del sistema ambiental.`,{kind:'sa',anchor:'sa-inv'},'pres'); return; }
+      negSig.filter(im=>SA.status(im)==='PENDING').forEach(im=>F(`«${im.name}» es significativo y no tiene análisis acumulativo: no está vinculado a presiones ni se declaró la ausencia de presiones concurrentes.`,{kind:'sa',id:im.id},im.id)); });
+    // C-13 Valoración congruente con el sistema ambiental
+    R('C-13',(F,NA)=>{ const sa=SA.ensure(); if(!sa.links.length){ NA('No hay vínculos presión–impacto registrados.'); return; }
+      const M=getMethod(); if(!SA.suggest(DB.impacts.find(i=>SA.linksOf(i.id).length)||{id:''},M).length){ NA(`${M.name} no tiene criterios de sinergia o acumulación; el análisis se documenta en el anexo del reporte.`); return; }
+      DB.impacts.filter(im=>SA.linksOf(im.id).length).forEach(im=>['INITIAL','RESIDUAL'].forEach(t=>{ const mm=SA.mismatch(im,t); if(!mm.length)return;
+        F(`«${im.name}»${t==='RESIDUAL'?' (residual)':''}: ${mm.map(x=>`${x.code}=${x.cur} no refleja lo registrado (mínimo ${x.min}; ${x.why.toLowerCase()})`).join('; ')}.`,{kind:'impact',id:im.id,type:t},im.id+'>'+t); })); });
+    // C-14 Delimitación del sistema ambiental
+    R('C-14',(F)=>{ const d=SA.ensure().delim; const nombre=(d.nombre||p.environmental_system||'').trim();
+      if(!nombre||!d.criterio) F(`Falta ${!nombre?'el nombre':''}${!nombre&&!d.criterio?' y ':''}${!d.criterio?'el criterio':''} de delimitación del sistema ambiental.`,{kind:'sa',anchor:'sa-delim'},'delim'); });
+    // C-02 Residual
+    R('C-02',(F,NA)=>{ if(!negSig.length){ NA('No hay impactos negativos significativos.'); return; }
+      negSig.forEach(im=>{ const r=Data.residualAssess(im.id); if(!(r&&r.complete)) F(`«${im.name}» es significativo y no tiene evaluación residual.`,IMP(im,'RESIDUAL'),im.id); }); });
+    // C-03 Jerarquía de mitigación
+    R('C-03',(F,NA)=>{ if(!negSig.length&&!DB.measures.some(m=>m.cat==='Compensación')){ NA('No hay impactos significativos ni compensaciones.'); return; }
+      negSig.forEach(im=>{ const ms=Data.measuresOf(im.id); if(!ms.length)return;
+        const best=Math.min(...ms.map(Norm.hier)); const just=ms.some(m=>(m.esc_just||'').trim());
+        if(best>2&&!just) F(`«${im.name}» se atiende desde ${ms.length>1?'mitigación o un escalón posterior':'un escalón posterior a la prevención'} sin justificar por qué no fue posible evitarlo o prevenirlo.`,{kind:'measure',id:ms.slice().sort((a,b)=>Norm.hier(a)-Norm.hier(b))[0].id},im.id); });
+      DB.measures.filter(m=>m.cat==='Compensación'||m.type==='COMPENSATION').forEach(m=>{ if(!(m.esc_just||'').trim()) F(`La compensación «${m.name||'Medida'}» no justifica por qué no alcanzaron los escalones previos.`,MEA(m),m.id); }); });
+    // C-04 Servicios ecosistémicos
+    R('C-04',(F,NA)=>{ const eco=neg.filter(Norm.isEco); if(!eco.length){ NA('No hay impactos negativos sobre ecosistemas.'); return; }
+      const hasFac=DB.factors.some(f=>/servicio(s)? (ambiental|ecosist)/i.test(f.name||'')||f.code==='ECO-13');
+      if(!(n.servicios||'').trim()&&!hasFac) F('No se caracterizan los servicios ambientales o ecosistémicos de los ecosistemas afectados.',NM('nm-sa'),'serv'); });
+    // C-05 Problemática previa
+    R('C-05',(F)=>{ if(!(n.problematica||'').trim()) F('No se describe la problemática ambiental existente a la que se sumarán los impactos.',NM('nm-sa'),'probl'); });
+    // C-06 Estudio de riesgo
+    R('C-06',(F,NA)=>{ if(!n.riesgo&&!n.fracc.includes('VI')){ NA('No se declaran actividades altamente riesgosas.'); return; }
+      if(!n.estudio_riesgo) F('Hay actividades altamente riesgosas y no se ha integrado el estudio de riesgo ambiental.',NM('nm-cond'),'er'); });
+    // C-07 Ecosistemas costeros
+    R('C-07',(F,NA)=>{ const rc=['estero','manglar','humedal','duna','zofemat','cenote','caverna','oasis','ramsar'].filter(k=>n.receptores[k]);
+      const coast=neg.filter(Norm.isCoastal);
+      if(!rc.length&&!coast.length&&!n.fracc.includes('VII')&&!n.fracc.includes('VIII')){ NA('No se identifican ecosistemas costeros o acuáticos sensibles.'); return; }
+      if(rc.length&&!DB.factors.some(f=>{const im={factor_id:f.id,receptor:'',name:''};return Norm.isCoastal(im);}))
+        F(`Se declararon receptores costeros/acuáticos (${rc.map(k=>(NORM_PROFILE.receptores.find(r=>r[0]===k)||[k,k])[1]).join(', ')}) y no hay un factor ambiental que los evalúe.`,NM('nm-rec'),'rcfac');
+      coast.forEach(im=>{ const ms=Data.measuresOf(im.id);
+        if(!ms.length) F(`«${im.name}» afecta un ecosistema costero/acuático prioritario sin medida específica.`,{kind:'pma-impact',id:im.id},im.id+'>m');
+        else if(!ms.some(m=>m.cat==='Seguimiento'||m.out==='V'||/seguimiento|monitoreo|vigilancia/i.test(m.name||''))) F(`«${im.name}» (ecosistema costero prioritario) no tiene medida de seguimiento dirigido.`,{kind:'pma-impact',id:im.id},im.id+'>s'); }); });
+    // C-08 Coordinación con CUSTF
+    R('C-08',(F,NA)=>{ if(!n.custf&&!n.fracc.includes('V')){ NA('El proyecto no requiere cambio de uso de suelo forestal.'); return; }
+      if(n.fracc.includes('V')&&!n.custf) F('Se marcó la fracción V (CUSTF) pero no se declara el cambio de uso de suelo forestal en las condiciones del proyecto.',NM('nm-cond'),'v');
+      const a=Norm.numv(n.custf_ha_mia), b=Norm.numv(n.custf_ha_etj);
+      if(n.custf&&(a==null||b==null)) F('Falta la superficie de CUSTF en la MIA o en el ETJ para verificar su congruencia.',NM('nm-cond'),'sup');
+      else if(n.custf&&Math.abs(a-b)>Math.max(0.0001,0.005*Math.max(a,b))) F(`Las superficies de CUSTF no coinciden: MIA ${num(a,4)} ha vs. ETJ ${num(b,4)} ha.`,NM('nm-cond'),'dif'); });
+    // C-09 Responsable técnico
+    R('C-09',(F)=>{ const d=n.decl; const falt=[!d.conflicto&&'sin conflicto de interés',!d.tecnicas&&'mejores técnicas y metodologías',!d.evidencia&&'evidencia científica verificable'].filter(Boolean);
+      if(falt.length) F(`Declaración del responsable incompleta: falta ${falt.join(', ')}.`,NM('nm-resp'),'decl');
+      if(!n.evidencias.length) F('No se registran las fuentes de evidencia que respaldan las valoraciones (inventarios, fotografías, vuelos, laboratorio…).',NM('nm-resp'),'evi');
+      if(!p.responsible) F('No hay responsable técnico registrado en el equipo evaluador.',{kind:'project',field:'p_team_0_name'},'resp'); });
+    // C-10 Instrumentos
+    R('C-10',(F)=>{ if(!n.instrumentos.length) F('No se registraron los instrumentos aplicables (ordenamiento ecológico/UGA, desarrollo urbano, ANP, NOM).',NM('nm-ins'),'none');
+      n.instrumentos.filter(x=>!x.compat||x.compat==='SIN').forEach(x=>F(`Instrumento sin análisis de congruencia: ${x.tipo}${x.name?' · '+x.name:''}.`,NM('nm-ins'),x.id));
+      n.instrumentos.filter(x=>x.compat==='COND'&&!(x.criterio||'').trim()).forEach(x=>F(`Instrumento con compatibilidad condicionada sin indicar el criterio o condición: ${x.tipo}${x.name?' · '+x.name:''}.`,NM('nm-ins'),x.id+'>c')); });
+    // C-11 Especies sin vincular
+    R('C-11',(F,NA)=>{ let declared=false; try{ declared=(DB.vcore.salvaguardas||[]).some(s=>s.tipo==='ESPECIE_RIESGO'); }catch(e){}
+      if(!n.especies.length&&!declared){ NA('No hay especies en riesgo registradas ni declaradas en salvaguardas.'); return; }
+      if(!n.especies.length&&declared) F('Se declaró la salvaguarda «Especie en riesgo (NOM-059)» y no se registraron las especies.',NM('nm-esp'),'decl');
+      n.especies.filter(s=>!(s.impact_ids||[]).length).forEach(s=>F(`La especie «${s.name}» (${s.grupo}, NOM-059 ${s.cat}) no está vinculada a ningún impacto.`,NM('nm-esp'),s.id));
+      n.especies.filter(s=>!s.cat).forEach(s=>F(`La especie «${s.name}» no tiene categoría NOM-059.`,NM('nm-esp'),s.id+'>cat')); });
+    // C-12 Biocultural
+    R('C-12',(F,NA)=>{ if(!n.receptores.biocultural){ NA('No se declara patrimonio biocultural en el sitio.'); return; }
+      if(!DB.factors.some(f=>f.code==='PAT-09'||/biocultural|ind[ií]gena|tradicional|sagrad/i.test((f.name||'')+' '+(f.component||''))))
+        F('Se declaró patrimonio biocultural en el sitio y no hay un factor ambiental que lo evalúe.',NM('nm-rec'),'fac'); });
+    // P-01 Fracción art. 45
+    R('P-01',(F)=>{ if(!n.fracc.length) F('No se ha identificado la fracción del art. 45 que activa la evaluación federal; si ninguna aplica, la evaluación podría ser estatal (art. 60).',NM('nm-proc'),'f'); });
+    // P-02 Exención / informe preventivo
+    R('P-02',(F)=>{ const ip=Object.values(n.ip).some(Boolean), ex=Object.values(n.exen).some(Boolean);
+      if(ip&&p.modality!=='Informe preventivo') F('El proyecto podría encajar en un supuesto de informe preventivo (art. 52) y la modalidad registrada es '+(p.modality||'(sin definir)')+'.',NM('nm-proc'),'ip');
+      if(ex) F('Se marcó un supuesto de exención (art. 50): requiere aviso ambiental y, en restauración, validación técnica previa de la Secretaría.',NM('nm-proc'),'ex'); });
+    // P-03 Versión pública
+    R('P-03',(F)=>{ if(n.reservada&&!n.version_publica) F('Hay información confidencial y no se ha preparado la versión pública con su justificación.',NM('nm-pub'),'vp');
+      if(!n.reservada&&!n.version_publica) F('Confirma si la MIA contiene información industrial o comercial reservada; la versión pública se pone a disposición al integrarse el expediente.',NM('nm-pub'),'conf'); });
+    // P-04 Inicio de obra
+    R('P-04',(F,NA)=>{ const y=Norm.numv(n.inicio_anios); if(y==null){ NA('No se indicó el plazo previsto para el inicio de obra.'); return; }
+      if(y>5) F(`El inicio de obra previsto (${num(y,1)} años) excede el máximo de 5 años de la autorización.`,NM('nm-cond'),'ini'); });
+    // P-05 Modalidad
+    R('P-05',(F)=>{ if(!p.modality) F('No se ha definido la modalidad de la manifestación.',{kind:'project',field:'p_modality'},'mod'); });
+    // O-01 Áreas
+    R('O-01',(F)=>{ const pa=Norm.numv(p.project_area), ia=Norm.numv(p.influence_area), ra=Norm.numv(p.region_area);
+      if(pa&&ia&&ia<pa) F(`El área de influencia (${num(ia,2)} ha) es menor que el área del proyecto (${num(pa,2)} ha).`,{kind:'project',field:'p_influence_area'},'ia');
+      if(ia&&ra&&ra<ia) F(`La región ecológica (${num(ra,2)} ha) es menor que el área de influencia (${num(ia,2)} ha).`,{kind:'project',field:'p_region_area'},'ra'); });
+    // O-02 Vínculos sugeridos sin revisar
+    R('O-02',(F,NA)=>{ const au=(SA.ensure().links||[]).filter(l=>l.auto); if(!(DB.sa.links||[]).length){ NA('No hay vínculos presión–impacto.'); return; }
+      au.forEach(l=>{ const im=Data.impact(l.impact_id), pr=SA.pressure(l.pressure_id); if(im&&pr) F(`Vínculo sugerido sin revisar: P${SA.pIdx(pr.id)} «${pr.name}» → «${im.name}» (se agregó como acumulativo de grado medio).`,{kind:'sa',id:im.id},l.id); }); });
+    // Pendientes
+    R('X-01',()=>{}); R('X-02',()=>{}); R('X-03',()=>{});
+
+    // Atendidos con justificación
+    const ok=DB.norm_ok||{}; const H=[], done=[];
+    out.forEach(o=>o.findings.forEach(f=>{ f.lvl=o.rule.lvl; f.rule=o.rule; const a=ok[f.key];
+      if(a&&a.msg&&a.msg!==f.msg){ f.stale=true; f.prev=a; H.push(f); } else (a?done:H).push(f); }));
+    H.sort((a,b)=>Norm.lvl(a.lvl).ord-Norm.lvl(b.lvl).ord||a.rule.id.localeCompare(b.rule.id));
+    const counts={NEG:0,CONT:0,PROC:0,OBS:0}; H.forEach(h=>counts[h.lvl]++);
+    const appl=out.filter(o=>o.status==='EVAL'); const okRules=appl.filter(o=>o.findings.every(f=>Norm.isAtt(f,ok)));
+    const pct=appl.length?Math.round(100*okRules.length/appl.length):100;
+    const stale=H.filter(h=>h.stale).length;
+    const state=counts.NEG?'NEG':counts.CONT?'CONT':counts.PROC?'PROC':'OK';
+    return {out,H,done,counts,pct,applicable:appl.length,okRules:okRules.length,state,stale};
+  },
+  // Estado por regla (para la matriz)
+  // Atendido vigente: hay justificación y los datos no cambiaron desde que se registró
+  inFilter(x,f){ f=f||'todas'; return f==='todas'||(f==='STALE'?!!x.stale:x.lvl===f); },
+  isAtt(f,ok){ return !!ok[f.key]&&!f.stale; },
+  ruleState(o,ok){ if(o.status==='NA')return {k:'NA',t:'No aplica'}; if(o.status==='PEND')return {k:'PEND',t:'Pendiente de reglamento'};
+    if(!o.findings.length)return {k:'OK',t:'Cumple'}; if(o.findings.every(f=>Norm.isAtt(f,ok)))return {k:'ATT',t:'Atendido con justificación'};
+    return {k:o.rule.lvl,t:Norm.lvl(o.rule.lvl).short+' · '+o.findings.filter(f=>!Norm.isAtt(f,ok)).length+' hallazgo(s)'+(o.findings.some(f=>f.stale)?' · datos cambiaron':'')}; },
+  _kid(key){ let i=Norm._k.indexOf(key); if(i<0){ Norm._k.push(key); i=Norm._k.length-1; } return i; },
+  find(key){ const r=Norm.run(); return r.H.find(x=>x.key===key)||r.done.find(x=>x.key===key); },
+  go(key){ const h=Norm.find(key); if(!h){ Router.go('normrev'); return; }
+    const r=Norm.run(); const list=r.H.filter(x=>Norm.inFilter(x,Norm._filter));
+    if(typeof Review!=='undefined'){ Review._nav=null; const rb=document.getElementById('revbar'); if(rb)rb.remove(); }
+    Norm._nav={key,idx:Math.max(0,list.findIndex(x=>x.key===key)),filter:Norm._filter};
+    const ref=h.ref||{}; const flash=(el)=>{ if(!el)return; el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.remove('rv-flash'); void el.offsetWidth; el.classList.add('rv-flash'); };
+    if(ref.kind==='norm'){ Router.go('norm'); setTimeout(()=>flash(document.getElementById(ref.anchor)),60); }
+    else if(ref.kind==='sa'){ if(ref.id){ SA.focus(ref.id); } else { Router.go('sa'); setTimeout(()=>flash(document.getElementById(ref.anchor)),80); } }
+    else if(ref.kind==='impact'){ Router._scroll[Router.current]=$('#main').scrollTop; Assess.edit(ref.id,ref.type||'INITIAL'); }
+    else if(ref.kind==='pma-impact'){ PMA._tab='impactos'; Router.go('pma'); setTimeout(()=>flash(document.getElementById('pmaimp_'+ref.id)),60); }
+    else if(ref.kind==='measure'){ PMA._tab='medidas'; Router.go('pma'); setTimeout(()=>PMA.ficha(ref.id),60); }
+    else if(ref.kind==='project'){ Router.go('project'); setTimeout(()=>{const el=document.getElementById(ref.field||'p_name'); if(el){flash(el); el.focus({preventScroll:true});}},60); }
+    else Router.go('norm');
+    Norm._bar(); },
+  // Siguiente hallazgo pendiente (si el actual ya se atendió, toma el que ocupó su lugar)
+  next(){ const nav=Norm._nav||{idx:-1}; const r=Norm.run();
+    const list=r.H.filter(x=>Norm.inFilter(x,nav.filter));
+    if(!list.length){ Toast.show('¡No quedan hallazgos normativos pendientes!','ok'); Norm._nav=null; Router.go('normrev'); return; }
+    const cur=list.findIndex(x=>x.key===nav.key);
+    const nx=cur>=0?list[(cur+1)%list.length]:list[Math.min(nav.idx,list.length-1)];
+    Norm.go(nx.key); },
+  // Barra inferior de la revisión guiada normativa
+  _bar(){ let b=document.getElementById('nmbar');
+    if(!Norm._nav||Router.current==='normrev'){ if(b)b.remove(); return; }
+    const r=Norm.run(); const h=r.H.find(x=>x.key===Norm._nav.key);
+    const list=r.H.filter(x=>Norm.inFilter(x,Norm._nav.filter));
+    const pos=list.findIndex(x=>x.key===Norm._nav.key); const fixed=!h||pos<0;
+    if(!b){ b=document.createElement('div'); b.id='nmbar'; document.body.appendChild(b); }
+    const lv=h?NORM_PROFILE.levels[h.lvl]:null;
+    b.innerHTML=`<span class="rb-tag">Normativa</span>
+      ${lv&&!fixed?`<span class="nm-lvl ${lv.cls}">${esc(lv.short)}</span>`:''}${h&&h.stale&&!fixed?'<span class="nm-lvl nstale">⚠ Datos cambiaron</span>':''}
+      <span class="rb-msg">${fixed?'<b class="rb-ok">✓ Hallazgo resuelto o atendido.</b>':`<b>${pos+1} de ${list.length}</b> · ${esc(h.rule.id)} · Art. ${esc(h.rule.art)} · ${esc(h.msg)}`}</span>
+      <button class="btn ghost sm" onclick="Norm._nav=null;Router.go('normrev')">← Volver</button>
+      ${!fixed?`<button class="btn ghost sm" onclick="Norm.attend(Norm._k[${Norm._kid(Norm._nav.key)}])">${h.stale?'✎ Actualizar justificación':h.lvl==='NEG'||h.lvl==='CONT'?'✎ Atendido con justificación':'✓ Marcar atendido'}</button>`:''}
+      <button class="btn sm" onclick="Norm.next()">Siguiente →</button>
+      <button class="rb-x" title="Cerrar" onclick="Norm._nav=null;Norm._bar()">✕</button>`; },
+  staleHTML(h){ if(!h||!h.stale)return ''; const a=h.prev||{};
+    return `<div class="nm-stale"><b>⚠ Los datos cambiaron desde tu justificación del ${esc(a.date||'')}${a.by?' ('+esc(a.by)+')':''}.</b> Antes: «${esc(a.msg||'')}». Justificación anterior: «${esc(a.just||'(sin texto)')}». Revísala y vuelve a registrarla si sigue siendo válida.</div>`; },
+  // Atender (cerrar) un hallazgo: niveles NEG/CONT exigen justificación escrita
+  attend(key){ const h=Norm.find(key); if(!h)return; const strict=h.lvl==='NEG'||h.lvl==='CONT'; const L=Norm.lvl(h.lvl);
+    Modal.open((h.stale?'Actualizar justificación · ':'Atender hallazgo · ')+h.rule.id,
+      `<div class="nm-lvl ${L.cls}" style="margin-bottom:10px">${esc(L.label)} · Art. ${esc(h.rule.art)} LGPEJA</div>
+       <p style="margin-top:0"><b>${esc(h.msg)}</b></p>${Norm.staleHTML(h)}
+       <p class="small muted">${esc(h.rule.why)}</p>
+       <div class="field"><label>Justificación ${strict?'<span class="req">*</span> (obligatoria, mínimo 30 caracteres)':'(opcional)'}</label>
+       <textarea id="nmJust" style="min-height:110px" placeholder="Fundamento técnico o jurídico: por qué el hallazgo no aplica o cómo queda atendido en la MIA (sección, anexo, dato, referencia).">${esc(((DB.norm_ok||{})[key]||{}).just||'')}</textarea></div>
+       <div class="small muted">Quedará registrado con fecha y responsable (${esc(DB.project.responsible||'sin responsable')}) y aparecerá en la matriz de cumplimiento del reporte.</div>`,
+      `<button class="btn ghost" onclick="Modal.close()">Cancelar</button><button class="btn" onclick="Norm._saveAttend(Norm._k[${Norm._kid(key)}],${strict})">Registrar como atendido</button>`,true); },
+  _saveAttend(key,strict){ const t=(($('#nmJust')||{}).value||'').trim(); if(strict&&t.length<30){ Toast.show('Escribe una justificación de al menos 30 caracteres','warn'); return; }
+    const h=Norm.find(key); DB.norm_ok[key]={just:t,date:todayStr(),by:DB.project.responsible||'',lvl:h?h.lvl:'',rule:h?h.rule.id:'',msg:h?h.msg:''};
+    audit('norm-attend','review',key); touch(); Modal.close(); if(Norm._nav&&Router.current!=='normrev'){ Norm._bar(); } else Router.refresh(); Toast.show('Hallazgo registrado como atendido','ok'); },
+  reopen(key){ if(DB.norm_ok){ delete DB.norm_ok[key]; touch(); } Router.refresh(); },
+  // ---------- edición del marco normativo ----------
+  set(k,v){ Norm.ensure()[k]=v; touch(); },
+  setSub(o,k,v){ Norm.ensure()[o][k]=v; touch(); },
+  toggleFracc(f,on){ const n=Norm.ensure(); n.fracc=n.fracc.filter(x=>x!==f); if(on)n.fracc.push(f); touch(); },
+  add(list,obj){ Norm.ensure()[list].push(Object.assign({id:UID('NRM')},obj)); touch(); Router.refresh(); },
+  rm(list,id){ const n=Norm.ensure(); n[list]=n[list].filter(x=>x.id!==id); touch(); Router.refresh(); },
+  rset(list,id,k,v){ const x=Norm.ensure()[list].find(y=>y.id===id); if(x){ x[k]=v; touch(); } },
+  linkSpecies(id){ const s=Norm.ensure().especies.find(x=>x.id===id); if(!s)return;
+    const imps=DB.impacts.slice().sort((a,b)=>(Norm.neg(b)?1:0)-(Norm.neg(a)?1:0));
+    Modal.open('Impactos que afectan a «'+(s.name||'especie')+'»',
+      imps.length?`<p class="small muted" style="margin-top:0">Marca los impactos que afectan a la especie o a su hábitat. La verificación revisará que cada uno tenga medida específica y que su residual no quede significativo (art. 57-III-b).</p>
+      <div class="nm-picklist">${imps.map(i=>`<label class="nm-pick"><input type="checkbox" value="${esc(i.id)}" ${(s.impact_ids||[]).includes(i.id)?'checked':''}> <span>${esc(i.name)}<br><span class="muted small">${esc(Review.impPath(i))}${Norm.neg(i)?'':' · positivo'}</span></span></label>`).join('')}</div>`
+      :'<div class="alert info"><span class="ai">ℹ</span><span>Aún no hay impactos registrados.</span></div>',
+      `<button class="btn ghost" onclick="Modal.close()">Cancelar</button><button class="btn" onclick="Norm._saveLink('${esc(id)}')">Guardar vínculos</button>`,true); },
+  _saveLink(id){ const s=Norm.ensure().especies.find(x=>x.id===id); if(!s)return; s.impact_ids=$$('#overlay .nm-pick input').filter(c=>c.checked).map(c=>c.value); touch(); Modal.close(); Router.refresh(); }
+};
+
+/* ---------- Pantalla 01B · Marco normativo ---------- */
+Screens.norm=function(){
+  const n=Norm.ensure(); const P=NORM_PROFILE;
+  const chk=(on,call,label,hint)=>`<label class="nm-chk"><input type="checkbox" ${on?'checked':''} onchange="${call}"> <span>${label}${hint?`<br><span class="muted small">${hint}</span>`:''}</span></label>`;
+  const inp=(val,call,ph,type)=>`<input type="${type||'text'}" value="${esc(val||'')}" placeholder="${esc(ph||'')}" oninput="${call}">`;
+  const sel=(val,opts,call)=>`<select onchange="${call}">${opts.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return `<option value="${esc(v)}" ${val===v?'selected':''}>${esc(l)}</option>`;}).join('')}</select>`;
+  const art=(a)=>`<span class="nm-art">Art. ${a}</span>`;
+  const r=Norm.run();
+  const tbl=(head,rows,empty)=>rows.length?`<table class="tbl nm-tbl"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:`<div class="small muted" style="padding:6px 0">${empty}</div>`;
+  const del=(list,id)=>`<button class="btn ghost sm" title="Eliminar" onclick="Norm.rm('${list}','${id}')">×</button>`;
+  const obras=n.obras.map(o=>`<tr><td>${inp(o.name,`Norm.rset('obras','${o.id}','name',this.value)`,'p. ej. Vialidad de acceso, línea eléctrica, planta de tratamiento')}</td>
+      <td>${sel(o.tipo||'Asociada',['Asociada','Complementaria','Conexa'],`Norm.rset('obras','${o.id}','tipo',this.value)`)}</td>
+      <td>${sel(o.incl?'1':'0',[['1','Incluida'],['0','Excluida']],`Norm.rset('obras','${o.id}','incl',this.value==='1');Router.refresh()`)}</td>
+      <td>${inp(o.just,`Norm.rset('obras','${o.id}','just',this.value)`,o.incl?'Opcional':'Obligatoria si se excluye')}</td><td>${del('obras',o.id)}</td></tr>`);
+  const ins=n.instrumentos.map(x=>`<tr><td>${sel(x.tipo||P.instrumentos[0],P.instrumentos,`Norm.rset('instrumentos','${x.id}','tipo',this.value)`)}</td>
+      <td>${inp(x.name,`Norm.rset('instrumentos','${x.id}','name',this.value)`,'Nombre / UGA / clave')}</td>
+      <td>${sel(x.compat||'SIN',[['SIN','Sin analizar'],['COMPAT','Compatible'],['COND','Condicionado'],['INCOMPAT','Incompatible']],`Norm.rset('instrumentos','${x.id}','compat',this.value);Router.refresh()`)}</td>
+      <td>${inp(x.criterio,`Norm.rset('instrumentos','${x.id}','criterio',this.value)`,'Uso, política, criterio o condición aplicable')}</td><td>${del('instrumentos',x.id)}</td></tr>`);
+  const esp=n.especies.map(s=>`<tr><td>${inp(s.name,`Norm.rset('especies','${s.id}','name',this.value)`,'Nombre científico')}</td>
+      <td>${sel(s.grupo||'Flora',['Flora','Fauna','Funga'],`Norm.rset('especies','${s.id}','grupo',this.value)`)}</td>
+      <td>${sel(s.cat||'',[['','—'],['P','P · En peligro de extinción'],['A','A · Amenazada'],['Pr','Pr · Sujeta a protección especial'],['E','E · Probablemente extinta en el medio silvestre']],`Norm.rset('especies','${s.id}','cat',this.value)`)}</td>
+      <td><button class="btn ghost sm" onclick="Norm.linkSpecies('${s.id}')">${(s.impact_ids||[]).length?`${s.impact_ids.length} impacto(s)`:'Vincular impactos'}</button></td><td>${del('especies',s.id)}</td></tr>`);
+  const pres=n.presiones.map(x=>`<tr><td>${inp(x.name,`Norm.rset('presiones','${x.id}','name',this.value)`,'Proyecto, actividad o presión existente')}</td>
+      <td>${sel(x.tiempo||'Presente',['Pasado','Presente'],`Norm.rset('presiones','${x.id}','tiempo',this.value)`)}</td>
+      <td>${inp(x.relacion,`Norm.rset('presiones','${x.id}','relacion',this.value)`,'Factor/receptor compartido y tipo de efecto (acumulativo, sinérgico)')}</td><td>${del('presiones',x.id)}</td></tr>`);
+  const evi=n.evidencias.map(x=>`<tr><td>${sel(x.tipo||P.evidencias[0],P.evidencias,`Norm.rset('evidencias','${x.id}','tipo',this.value)`)}</td>
+      <td>${inp(x.desc,`Norm.rset('evidencias','${x.id}','desc',this.value)`,'Descripción, archivo o referencia')}</td>
+      <td>${inp(x.fecha,`Norm.rset('evidencias','${x.id}','fecha',this.value)`,'','date')}</td><td>${del('evidencias',x.id)}</td></tr>`);
+  const st=r.state, stTxt={NEG:'Hay causas de negativa potenciales',CONT:'Falta contenido obligatorio',PROC:'Pendientes de procedencia o trámite',OK:'Sin hallazgos normativos abiertos'}[st];
+  return `<div class="page-head" id="nm-top"><div class="titles"><div class="step-tag">Paso 01B · Registro</div><h2>Marco normativo</h2>
+    <div class="sub">Datos que la verificación normativa necesita para revisar el proyecto contra la <b>${esc(P.ley)}</b>. Cada bloque indica el artículo que atiende.</div></div>
+    <div class="rowbtns"><button class="btn" onclick="Router.go('normrev')">✔ Ver revisión normativa</button></div></div>
+
+  <div class="nm-banner ${st==='OK'?'ok':Norm.lvl(st).cls}"><div><b>Perfil ${esc(P.id)} · v${esc(P.version)}</b> · ${esc(P.fuente)}</div>
+    <div class="nm-bstat"><span>${esc(stTxt)}</span><span class="nm-pill nneg">${r.counts.NEG} negativa</span><span class="nm-pill ncont">${r.counts.CONT} contenido</span><span class="nm-pill nproc">${r.counts.PROC} trámite</span><span class="nm-pill nobs">${r.counts.OBS} obs.</span><span class="nm-pct">Cumplimiento ${r.pct}%</span></div></div>
+
+  <div class="grid2">
+  <div class="card" id="nm-proc"><div class="hd"><h3>Procedencia de la evaluación federal</h3>${art('45, 50, 52, 60')}</div><div class="bd">
+    <div class="small muted" style="margin-bottom:8px">Marca las fracciones del art. 45 que activan la autorización de impacto ambiental de la Secretaría.</div>
+    <div class="nm-fr">${P.fracc45.map(([f,t])=>chk(n.fracc.includes(f),`Norm.toggleFracc('${f}',this.checked)`,`<b>${f}.</b> ${esc(t)}`)).join('')}</div>
+    <div class="nm-sub">¿Encaja en un supuesto de informe preventivo? (art. 52)</div>
+    ${chk(n.ip.nom,`Norm.setSub('ip','nom',this.checked)`,'I. NOM u otras disposiciones regulan todos los impactos relevantes')}
+    ${chk(n.ip.plan,`Norm.setSub('ip','plan',this.checked)`,'II. Prevista en un plan parcial de desarrollo urbano u ordenamiento ecológico evaluado por la Secretaría')}
+    ${chk(n.ip.parque,`Norm.setSub('ip','parque',this.checked)`,'III. Instalación en parque o polígono industrial autorizado, sin impactos distintos a los evaluados')}
+    <div class="nm-sub">¿Encaja en un supuesto de exención? (art. 50)</div>
+    ${chk(n.exen.A,`Norm.setSub('exen','A',this.checked)`,'A. Sin impactos significativos (según reglamento), prevención ante desastre o emergencia')}
+    ${chk(n.exen.B,`Norm.setSub('exen','B',this.checked)`,'B. Restauración ejecutada directamente por el sector ambiental')}
+    ${chk(n.exen.C,`Norm.setSub('exen','C',this.checked)`,'C. Proyecto de restauración a solicitud de particulares u organizaciones')}
+  </div></div>
+
+  <div class="card" id="nm-cond"><div class="hd"><h3>Condiciones del proyecto</h3>${art('45, 51, 57, 173')}</div><div class="bd">
+    ${chk(n.custf,`Norm.set('custf',this.checked);Router.refresh()`,'Requiere cambio de uso de suelo en terrenos forestales (CUSTF)','La MIA y el CUSTF se presentan de forma simultánea o coordinada; la autorización de impacto ambiental no exime del CUSTF.')}
+    ${n.custf?`<div class="grid2"><div class="field"><label>Superficie CUSTF en la MIA (ha)</label>${inp(n.custf_ha_mia,"Norm.set('custf_ha_mia',this.value)",'0.0000','number')}</div>
+      <div class="field"><label>Superficie CUSTF en el ETJ (ha)</label>${inp(n.custf_ha_etj,"Norm.set('custf_ha_etj',this.value)",'0.0000','number')}</div></div>`:''}
+    ${chk(n.riesgo,`Norm.set('riesgo',this.checked);Router.refresh()`,'Incluye actividades altamente riesgosas')}
+    ${n.riesgo?chk(n.estudio_riesgo,`Norm.set('estudio_riesgo',this.checked)`,'El estudio de riesgo ambiental está integrado a la MIA'):''}
+    ${chk(n.etapas,`Norm.set('etapas',this.checked);Router.refresh()`,'El desarrollo se ejecutará por etapas o fases')}
+    ${n.etapas?chk(n.integral,`Norm.set('integral',this.checked)`,'La MIA evalúa el proyecto completo (todas las etapas) de forma integral','Art. 57: no se autorizan proyectos fraccionados o segmentados.'):''}
+    <div class="grid2" style="margin-top:8px">
+      <div class="field"><label>Inicio de obra previsto (años desde la autorización)</label>${inp(n.inicio_anios,"Norm.set('inicio_anios',this.value)",'p. ej. 1','number')}</div>
+      <div class="field"><label>Promovente en el Registro de Infractores</label>${sel(n.infractor,[['NO','No está inscrito'],['SI_GAR','Inscrito · con garantía prevista'],['SI_SIN','Inscrito · sin garantía']],"Norm.set('infractor',this.value)")}</div>
+    </div>
+  </div></div>
+  </div>
+
+  <div class="card" id="nm-obras"><div class="hd"><h3>Alcance integral del proyecto</h3>${art('57')}</div><div class="bd">
+    <div class="small muted" style="margin-bottom:8px">Obras asociadas, complementarias o conexas que pueden afectar directa o indirectamente: vialidades de acceso, líneas de conducción, descargas, plantas de tratamiento, bancos de materiales, campamentos. Si alguna se excluye, justifica por qué no forma parte del proyecto evaluado.</div>
+    ${tbl(['Obra','Tipo','En la evaluación','Justificación',''],obras,'Sin obras registradas.')}
+    <div class="rowbtns" style="margin-top:8px"><button class="btn ghost sm" onclick="Norm.add('obras',{name:'',tipo:'Asociada',incl:true,just:''})">＋ Obra</button>
+      ${!n.obras.length?chk(n.sin_obras,`Norm.set('sin_obras',this.checked)`,'Confirmo que el proyecto no tiene obras asociadas, complementarias o conexas'):''}</div>
+  </div></div>
+
+  <div class="grid2">
+  <div class="card" id="nm-rec"><div class="hd"><h3>Receptores prioritarios del sitio</h3>${art('45-VIII, 48, 57-III-d')}</div><div class="bd">
+    <div class="small muted" style="margin-bottom:8px">Marca los que existan en el sitio o su área de influencia. Los costeros son de alta prioridad de conservación (art. 48).</div>
+    <div class="nm-fr two">${P.receptores.map(([k,l])=>chk(!!n.receptores[k],`Norm.setSub('receptores','${k}',this.checked)`,esc(l))).join('')}</div>
+  </div></div>
+
+  <div class="card" id="nm-pub"><div class="hd"><h3>Versión pública</h3>${art('56')}</div><div class="bd">
+    ${chk(n.reservada,`Norm.set('reservada',this.checked)`,'La MIA contiene información industrial o comercial que debe reservarse')}
+    ${chk(n.version_publica,`Norm.set('version_publica',this.checked)`,'Versión pública preparada (con justificación de riesgos si hay reserva)')}
+    <div class="small muted" style="margin-top:8px">La MIA se pone a disposición de cualquier persona al integrarse el expediente. El extracto se publica en un periódico dentro de 5 días hábiles y se acredita dentro de 9.</div>
+  </div></div>
+  </div>
+
+  <div class="card" id="nm-ins"><div class="hd"><h3>Instrumentos aplicables y congruencia</h3>${art('51-III, 57-III-a')}</div><div class="bd">
+    ${tbl(['Instrumento','Nombre / UGA','Compatibilidad','Criterio o condición',''],ins,'Sin instrumentos registrados.')}
+    <div class="rowbtns" style="margin-top:8px"><button class="btn ghost sm" onclick="Norm.add('instrumentos',{tipo:'${P.instrumentos[0]}',name:'',compat:'SIN',criterio:''})">＋ Instrumento</button></div>
+  </div></div>
+
+  <div class="card" id="nm-esp"><div class="hd"><h3>Especies en categoría de riesgo (NOM-059)</h3>${art('57-III-b')}</div><div class="bd">
+    <div class="small muted" style="margin-bottom:8px">Incluye flora, fauna y <b>funga</b>, en cualquier categoría. Vincula cada especie a los impactos que la afectan.</div>
+    ${tbl(['Especie','Grupo','Categoría NOM-059','Impactos',''],esp,'Sin especies registradas.')}
+    <div class="rowbtns" style="margin-top:8px"><button class="btn ghost sm" onclick="Norm.add('especies',{name:'',grupo:'Flora',cat:'',impact_ids:[]})">＋ Especie</button></div>
+  </div></div>
+
+  <div class="card" id="nm-sa"><div class="hd"><h3>Sistema ambiental: problemática, servicios y presiones</h3>${art('51-II-b, 51-II-c, 51')}</div><div class="bd">
+    <div class="grid2">
+      <div class="field"><label>Problemática ambiental existente</label><textarea placeholder="Deterioro previo, presiones actuales, tendencias del sistema ambiental…" oninput="Norm.set('problematica',this.value)">${esc(n.problematica)}</textarea></div>
+      <div class="field"><label>Servicios ambientales o ecosistémicos</label><textarea placeholder="Provisión, regulación, soporte y culturales de los ecosistemas involucrados; relaciones de interdependencia…" oninput="Norm.set('servicios',this.value)">${esc(n.servicios)}</textarea></div>
+    </div>
+    <div class="nm-sub">Otros proyectos y presiones (análisis acumulativo y sinérgico)</div>
+    <div class="small">${(()=>{ const sa=SA.ensure(); return `<b>${sa.presiones.length}</b> presión(es) registradas y <b>${sa.links.length}</b> vínculo(s) con impactos en el módulo <b>Sistema ambiental</b>.`; })()}</div>
+    <div class="rowbtns" style="margin-top:8px"><button class="btn ghost sm" onclick="Router.go('sa')">⊛ Abrir Sistema ambiental y presiones →</button></div>
+  </div></div>
+
+  <div class="card" id="nm-resp"><div class="hd"><h3>Responsable técnico y evidencia</h3>${art('59')}</div><div class="bd">
+    <div class="small muted" style="margin-bottom:6px">Quien elabora la MIA declara bajo protesta de decir verdad (responsable: <b>${esc(DB.project.responsible||'sin registrar')}</b>):</div>
+    ${chk(n.decl.conflicto,`Norm.setSub('decl','conflicto',this.checked)`,'Actúo sin conflicto de interés')}
+    ${chk(n.decl.tecnicas,`Norm.setSub('decl','tecnicas',this.checked)`,'Se incorporan las mejores técnicas y metodologías existentes')}
+    ${chk(n.decl.evidencia,`Norm.setSub('decl','evidencia',this.checked)`,'Las valoraciones se sustentan en evidencia científica verificable')}
+    <div class="nm-sub">Fuentes de evidencia del estudio</div>
+    ${tbl(['Tipo','Descripción / archivo','Fecha',''],evi,'Sin fuentes registradas.')}
+    <div class="rowbtns" style="margin-top:8px"><button class="btn ghost sm" onclick="Norm.add('evidencias',{tipo:'${P.evidencias[0]}',desc:'',fecha:''})">＋ Fuente</button></div>
+  </div></div>`;
+};
+
+/* ---------- Revisión: pestaña de verificación normativa ---------- */
+Screens._reviewTech=Screens.review;
+Screens.review=function(){ return Screens._reviewTech()
+  .replace(/Paso 12 · Revisión<\/div><h2>Revisión del expediente<\/h2>/g,'Paso 12 · Revisión técnica</div><h2>Revisión técnica</h2>')
+  .replace('<div class="stats">','<div class="alert info" style="margin-bottom:14px"><span class="ai">§</span><span>La verificación contra la LGPEJA está en <a href="#" onclick="Router.go(\'normrev\');return false">13 · Revisión normativa</a>.</span></div><div class="stats">'); };
+Screens.normrev=function(){
+  Norm.ensure(); Norm._nav=null; Norm._bar();
+  const r=Norm.run();
+  const F=Norm._filter; const L=NORM_PROFILE.levels;
+  const list=r.H.filter(h=>F==='todas'||(F==='STALE'?h.stale:h.lvl===F));
+  const fbtn=(k,l,c)=>`<button class="rv-f ${F===k?'on':''}" onclick="Norm._filter='${k}';Router.refresh()">${l} <b>${c}</b></button>`;
+  const item=(h)=>{ const lv=L[h.lvl]; const k=Norm._kid(h.key);
+    return `<div class="rv-item nm-item"><span class="nm-lvl ${lv.cls}">${esc(lv.short)}</span>
+      <div class="rv-body"><div class="rv-msg"><span class="nm-art">${esc(h.rule.id)} · Art. ${esc(h.rule.art)}</span> ${esc(h.msg)}</div>
+        <div class="rv-where"><b>Exige:</b> <span>${esc(h.rule.req)}</span></div>
+        <div class="rv-fix">${esc(h.rule.why)}</div>${Norm.staleHTML(h)}</div>
+      <div class="rv-act"><button class="btn sm" onclick="Norm.go(Norm._k[${k}])">Ir a corregir →</button>
+        <button class="rv-ok" onclick="Norm.attend(Norm._k[${k}])">${h.stale?'✎ Actualizar justificación':h.lvl==='NEG'||h.lvl==='CONT'?'✎ Atendido con justificación':'✓ Marcar atendido'}</button></div></div>`; };
+  const groups=['NEG','CONT','PROC','OBS'].map(lv=>{ const items=list.filter(h=>h.lvl===lv); if(!items.length)return '';
+    return `<div class="card rv-group"><div class="hd"><div><h3><span class="nm-lvl ${L[lv].cls}">${esc(L[lv].label)}</span> <span class="rv-n">${items.length}</span></h3><div class="desc small muted">${esc(L[lv].desc)}</div></div></div>
+      <div class="bd" style="padding:0">${items.map(item).join('')}</div></div>`; }).join('');
+  const ok=DB.norm_ok||{};
+  const matrix=r.out.map(o=>{ const s=Norm.ruleState(o,ok); const cls={OK:'nok',ATT:'natt',NA:'gray',PEND:'npend',NEG:'nneg',CONT:'ncont',PROC:'nproc',OBS:'nobs'}[s.k];
+    return `<tr><td class="mono">${esc(o.rule.id)}</td><td>${esc(o.rule.art)}</td><td>${esc(o.rule.req)}</td><td><span class="nm-pill ${cls}">${esc(s.t)}</span>${o.status==='NA'&&o.na?`<div class="small muted">${esc(o.na)}</div>`:''}</td></tr>`; }).join('');
+  const stTxt={NEG:'Riesgo de negativa',CONT:'Contenido incompleto',PROC:'Pendientes de trámite',OK:'Sin hallazgos abiertos'}[r.state];
+  return `<div class="page-head"><div class="titles"><div class="step-tag">Paso 13 · Revisión normativa</div><h2>Revisión normativa</h2>
+    <div class="sub">Revisa el expediente contra el perfil <b>${esc(NORM_PROFILE.id)} v${esc(NORM_PROFILE.version)}</b> (${esc(NORM_PROFILE.ley)}). Cada hallazgo indica el artículo, qué exige y su consecuencia en el trámite. Los hallazgos de <b>negativa</b> y <b>contenido</b> solo se cierran como <i>atendidos con justificación</i>.</div></div>
+    <div class="rowbtns"><button class="btn ghost" onclick="Router.go('norm')">§ Marco normativo</button></div></div>
+  <div class="stats">
+    <div class="stat ${r.state==='NEG'?'critic':r.state==='CONT'?'sever':r.state==='PROC'?'moder':'compat'}"><span class="bar"></span><div class="v">${r.pct}%</div><div class="l">Cumplimiento normativo · ${esc(stTxt)} (${r.okRules}/${r.applicable} requisitos)</div></div>
+    <div class="stat critic"><span class="bar"></span><div class="v">${r.counts.NEG}</div><div class="l">Causa de negativa</div></div>
+    <div class="stat sever"><span class="bar"></span><div class="v">${r.counts.CONT}</div><div class="l">Contenido obligatorio</div></div>
+    <div class="stat moder"><span class="bar"></span><div class="v">${r.counts.PROC+r.counts.OBS}</div><div class="l">Trámite y observaciones</div></div>
+  </div>
+  ${r.H.length?`<div class="rv-toolbar"><div class="rv-fs">${fbtn('todas','Todas',r.H.length)}${fbtn('NEG','Negativa',r.counts.NEG)}${fbtn('CONT','Contenido',r.counts.CONT)}${fbtn('PROC','Trámite',r.counts.PROC)}${fbtn('OBS','Observación',r.counts.OBS)}${r.stale?fbtn('STALE','⚠ Datos cambiaron',r.stale):''}</div>
+      ${list.length?`<button class="btn" onclick="Norm.go(Norm._k[${Norm._kid(list[0].key)}])">▶ Corregir uno por uno</button>`:''}</div>
+    ${groups||`<div class="card"><div class="bd"><div class="empty"><div class="ic">✓</div><h4>Sin hallazgos en este nivel</h4></div></div></div>`}`
+   :`<div class="card"><div class="bd"><div class="empty"><div class="ic">✓</div><h4>Sin hallazgos normativos abiertos</h4><p>Todos los requisitos aplicables del perfil cumplen o están atendidos con justificación.</p></div></div></div>`}
+  ${r.done.length?`<details class="card rv-done"><summary class="hd"><h3>Atendidos con justificación <span class="rv-n">${r.done.length}</span></h3><span class="desc small muted">Aparecen en la matriz de cumplimiento del reporte</span></summary>
+    <div class="bd" style="padding:0">${r.done.map(h=>{const a=ok[h.key]||{};return `<div class="rv-item done"><span class="nm-lvl ${L[h.lvl].cls}">${esc(L[h.lvl].short)}</span>
+      <div class="rv-body"><div class="rv-msg"><span class="nm-art">${esc(h.rule.id)} · Art. ${esc(h.rule.art)}</span> ${esc(h.msg)}</div><div class="rv-fix"><b>Justificación:</b> ${esc(a.just||'(sin texto)')} · ${esc(a.date||'')}${a.by?' · '+esc(a.by):''}</div></div>
+      <div class="rv-act"><button class="rv-ok" onclick="Norm.attend(Norm._k[${Norm._kid(h.key)}])">✎ Editar</button><button class="rv-ok" onclick="Norm.reopen(Norm._k[${Norm._kid(h.key)}])">↺ Reabrir</button></div></div>`;}).join('')}</div></details>`:''}
+  <details class="card"><summary class="hd"><h3>Matriz de requisitos del perfil</h3><span class="desc small muted">${NORM_PROFILE.rules.length} requisitos · también se incluye como anexo en el reporte</span></summary>
+    <div class="bd" style="padding:0;overflow-x:auto"><table class="tbl nm-mtx"><thead><tr><th>ID</th><th>Art.</th><th>Requisito</th><th>Estado</th></tr></thead><tbody>${matrix}</tbody></table></div></details>
+  <div class="small muted">Verificación determinista basada en el texto aprobado por el Congreso (minuta CD-LXVI-III-1P-161). Apoyo técnico: no sustituye el criterio del responsable que firma la MIA ni la interpretación de la autoridad. Al publicarse el reglamento, el perfil se actualizará con nuevas reglas.</div>`;
+};
+
+/* ---------- Reporte: anexo de cumplimiento ---------- */
+Report._lgpeja=function(){
+  Norm.ensure(); const r=Norm.run(); const ok=DB.norm_ok||{};
+  const rows=r.out.map(o=>{ const s=Norm.ruleState(o,ok); const det=s.k==='NA'?o.na:s.k==='ATT'?o.findings.map(f=>ok[f.key]&&ok[f.key].just).filter(Boolean).join(' · '):(s.k==='OK'||s.k==='PEND')?(s.k==='PEND'?o.rule.why:''):o.findings.filter(f=>!Norm.isAtt(f,ok)).map(f=>(f.stale?'[Datos cambiaron tras la justificación del '+(f.prev.date||'')+'] ':'')+f.msg).join(' · ');
+    return `<tr><td class="rmono">${esc(o.rule.id)}</td><td>${esc(o.rule.art)}</td><td>${esc(o.rule.req)}</td><td><b>${esc(s.t)}</b></td><td>${esc(det||'')}</td></tr>`; }).join('');
+  return `<section class="rblock">${Report._h('A','Anexo · Matriz de cumplimiento LGPEJA')}
+    <p>Verificación del expediente contra el perfil normativo <b>${esc(NORM_PROFILE.id)} v${esc(NORM_PROFILE.version)}</b> de la ${esc(NORM_PROFILE.ley)}. Requisitos aplicables: ${r.applicable}; cumplen o están atendidos con justificación: ${r.okRules} (${r.pct}%). Hallazgos abiertos: ${r.counts.NEG} de causa de negativa, ${r.counts.CONT} de contenido obligatorio, ${r.counts.PROC} de trámite y ${r.counts.OBS} observaciones.</p>
+    <table class="rtbl"><thead><tr><th>ID</th><th>Art.</th><th>Requisito</th><th>Estado</th><th>Detalle / justificación</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="small">Fuente: ${esc(NORM_PROFILE.fuente)}</p></section>`;
+};
+Report._buildBase=Report.build;
+Report.build=function(){ const h=Report._buildBase(); return h.replace(/<\/div>\s*$/, Report._lgpeja()+'</div>'); };
+Screens._reportBase=Screens.report;
+Screens.report=function(){ const h=Screens._reportBase(); let r=null; try{ r=Norm.run(); }catch(e){}
+  if(!r||(!r.counts.NEG&&!r.counts.CONT))return h;
+  const alert=`<div class="alert ${r.counts.NEG?'err':'warn'}" style="margin-bottom:16px"><span class="ai">§</span><span>Verificación normativa LGPEJA: <b>${r.counts.NEG} causa(s) de negativa</b> y <b>${r.counts.CONT} contenido(s) obligatorio(s)</b> sin atender. El anexo de cumplimiento del reporte los mostrará como abiertos. <a href="#" onclick="Router.go('normrev');return false">Ver verificación</a></span></div>`;
+  let i=h.indexOf('<div class="alert'); if(i<0) i=h.indexOf('<div class="card"'); if(i<0) return alert+h;
+  return h.slice(0,i)+alert+h.slice(i); };
+
+/* ---------- Paquete para IA externa: incluye la verificación normativa ---------- */
+Review._packageBase=Review.packageText;
+Review.packageText=function(){ let t=''; try{ t=Review._packageBase(); }catch(e){}
+  const r=Norm.run(); const L=[]; L.push(''); L.push('## VERIFICACIÓN NORMATIVA — '+NORM_PROFILE.id+' v'+NORM_PROFILE.version+' ('+NORM_PROFILE.ley+')');
+  L.push(`Cumplimiento: ${r.pct}% (${r.okRules}/${r.applicable} requisitos aplicables). Abiertos: ${r.counts.NEG} negativa, ${r.counts.CONT} contenido, ${r.counts.PROC} trámite, ${r.counts.OBS} observación.`);
+  r.H.forEach(h=>L.push(`- [${NORM_PROFILE.levels[h.lvl].short}] ${h.rule.id} · Art. ${h.rule.art}: ${h.msg}`));
+  if(r.done.length){ L.push('Atendidos con justificación:'); r.done.forEach(h=>L.push(`- ${h.rule.id}: ${h.msg} → ${(DB.norm_ok[h.key]||{}).just||''}`)); }
+  return t+'\n'+L.join('\n'); };
+
+/* ---------- Medidas: jerarquía del art. 46 en la ficha y en el paso 07 ---------- */
+if(!MEASURE_TYPES.some(t=>t[0]==='AVOIDANCE')) MEASURE_TYPES.unshift(['AVOIDANCE','Evitación']);
+TYPE2CAT.AVOIDANCE='Evitación';
+PMA._fichaBase=PMA.ficha;
+PMA.ficha=function(id){ PMA._fichaBase(id); const m=PMA.measure(id); const bd=document.querySelector('#overlay .mbd'); if(!m||!bd)return;
+  const isComp=m.cat==='Compensación';
+  const T=(f,v,ph)=>`<textarea oninput="PMA.set('${m.id}','${f}',this.value)" placeholder="${esc(ph)}">${esc(v||'')}</textarea>`;
+  const I=(f,v,ph)=>`<input type="text" value="${esc(v||'')}" oninput="PMA.set('${m.id}','${f}',this.value)" placeholder="${esc(ph)}">`;
+  const div=document.createElement('div');
+  div.innerHTML=`<div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px;border-top:1px solid var(--line);padding-top:10px">Jerarquía de mitigación · art. 46 LGPEJA</div>
+    <div class="small muted" style="margin-bottom:6px">Orden: prevenir → evitar → minimizar o reducir → mitigar → compensar → restaurar. Antes de pasar a un escalón hay que justificar por qué no es razonablemente posible aplicar o ampliar el anterior.</div>
+    <div class="field"><label>Justificación del escalón ${isComp?'<span class="req">*</span>':''}</label>${T('esc_just',m.esc_just,'Por qué no fue posible evitar, prevenir o reducir más el impacto antes de esta medida')}</div>
+    ${isComp?`<div class="grid2"><div class="field"><label>Sitio de la compensación <span class="req">*</span></label>${I('comp_site',m.comp_site,'Predio, cuenca o región; priorizar zonas que determine la autoridad')}</div>
+      <div class="field"><label>Equivalencia ecológica <span class="req">*</span></label>${I('comp_equiv',m.comp_equiv,'Criterio de equivalencia (superficie, función, servicio, especie)')}</div></div>
+      <div class="small muted">Los impactos sin equivalencia ecológica razonable no son compensables, y la compensación no sustituye la prevención. Los valores de referencia del INECC (art. 173-VI) se integrarán cuando se publiquen.</div>`:''}`;
+  const anchor=[...bd.children].find(e=>(e.textContent||'').trim()==='Aplicación'); if(anchor) bd.insertBefore(div,anchor); else bd.appendChild(div); };
+const _pmaSetCatBase=PMA.setCat;
+PMA.setCat=function(id,val){ _pmaSetCatBase(id,val); if(document.querySelector('#overlay .mbd')){ Modal.close(); PMA.ficha(id); } };
+
+/* ---------- Catálogo: factores para ecosistemas costeros prioritarios, servicios y patrimonio biocultural ---------- */
+(function(){ const add=(f)=>{ if(!CATALOG.factores.some(x=>x.c===f.c)) CATALOG.factores.push(f); };
+  add({c:'AIA-11',n:'Estero / laguna costera',comp:'AIA',m:'M05',t:'Receptor especial',apl:'Costero'});
+  add({c:'AIA-12',n:'Cenote, caverna o sistema kárstico',comp:'AIA',m:'M05',t:'Receptor especial',apl:'Kárstico'});
+  add({c:'AIA-13',n:'Oasis',comp:'AIA',m:'M05',t:'Receptor especial',apl:'Árido'});
+  add({c:'AIA-14',n:'Duna costera',comp:'AIA',m:'M05',t:'Receptor especial',apl:'Costero'});
+  add({c:'AIA-15',n:'Zona federal marítimo-terrestre (ZOFEMAT)',comp:'AIA',m:'M05',t:'Receptor especial',apl:'Costero'});
+  add({c:'ECO-13',n:'Servicios ambientales o ecosistémicos',comp:'ECO',m:'M02',t:'Proceso',apl:'General'});
+  add({c:'PAT-09',n:'Patrimonio biocultural',comp:'PAT',m:'M04',t:'Cultural',apl:'General'});
+  const addI=(i)=>{ if(!CATALOG.impactos.some(x=>x.c===i.c)) CATALOG.impactos.push(i); };
+  addI({c:'IMP-N001',n:'Alteración de estero / laguna costera',nat:'NEG',f:'AIA-11',rec:'REC-AIA'});
+  addI({c:'IMP-N002',n:'Alteración de cenote o sistema kárstico',nat:'NEG',f:'AIA-12',rec:'REC-AIA'});
+  addI({c:'IMP-N003',n:'Alteración de oasis',nat:'NEG',f:'AIA-13',rec:'REC-AIA'});
+  addI({c:'IMP-N004',n:'Alteración de dunas costeras',nat:'NEG',f:'AIA-14',rec:'REC-AIA'});
+  addI({c:'IMP-N005',n:'Ocupación o alteración de la ZOFEMAT',nat:'NEG',f:'AIA-15',rec:'REC-AIA'});
+  addI({c:'IMP-N006',n:'Pérdida de servicios ambientales o ecosistémicos',nat:'NEG',f:'ECO-13',rec:'REC-ECO'});
+  addI({c:'IMP-N007',n:'Afectación al patrimonio biocultural',nat:'NEG',f:'PAT-09',rec:(CATALOG.comp2rec||{}).PAT||''});
+})();
+
+/* ---------- Navegación, migración y registro ---------- */
+(function(){ const i=SCREENS.findIndex(s=>s.id==='project'); if(!SCREENS.some(s=>s.id==='norm')) SCREENS.splice(i+1,0,{id:'norm',grp:'Proyecto',n:'01B',icon:'§',label:'Marco normativo'});
+  const rv=SCREENS.find(s=>s.id==='review'); if(rv) rv.label='Revisión técnica';
+  const j=SCREENS.findIndex(s=>s.id==='review'); if(!SCREENS.some(s=>s.id==='normrev')) SCREENS.splice(j+1,0,{id:'normrev',grp:'Manejo',n:'13',icon:'§',label:'Revisión normativa'}); })();
+// La barra guiada normativa se actualiza en cada redibujo; la técnica cierra la normativa al iniciarse
+Router._refreshBase=Router.refresh; Router.refresh=function(){ Router._refreshBase.apply(Router,arguments); try{ Norm._bar(); }catch(e){} };
+Review._goBase=Review.go; Review.go=function(key){ Norm._nav=null; const b=document.getElementById('nmbar'); if(b)b.remove(); return Review._goBase(key); };
+// Nav: contador de hallazgos normativos abiertos en el paso 13
+Nav._badgeBase=Nav.badge; Nav.badge=function(id){ if(id==='normrev'&&DB){ try{ const c=Norm.run().counts; const n=c.NEG+c.CONT; if(n) return `<span class="badge" style="background:${c.NEG?'#C0392B':'#D9781E'};color:#fff">${n}</span>`; }catch(e){} return ''; } return Nav._badgeBase(id); };
+const _migrateBase=migrate; migrate=function(d){ d=_migrateBase(d); const keep=DB; DB=d; try{ Norm.ensure(); }finally{ DB=keep; } return d; };
+const _blankBase=blankProject; blankProject=function(){ const d=_blankBase(); d.norm=Norm.blank(); d.norm_ok={}; return d; };
+Screens._projectBase=Screens.project;
+Screens.project=function(){ const h=Screens._projectBase(); let r=null; try{ r=Norm.run(); }catch(e){}
+  const c=r?r.counts:{NEG:0,CONT:0,PROC:0,OBS:0};
+  return h+`<div class="card"><div class="hd"><h3>Marco normativo · ${esc(NORM_PROFILE.id)}</h3><span class="desc">${esc(NORM_PROFILE.ley)}</span></div><div class="bd">
+    <div class="nm-bstat" style="margin-bottom:10px"><span class="nm-pill nneg">${c.NEG} negativa</span><span class="nm-pill ncont">${c.CONT} contenido</span><span class="nm-pill nproc">${c.PROC} trámite</span><span class="nm-pct">Cumplimiento ${r?r.pct:0}%</span></div>
+    <div class="small muted" style="margin-bottom:10px">Procedencia (art. 45), alcance integral, receptores prioritarios, instrumentos, especies NOM-059, sistema ambiental y declaración del responsable.</div>
+    <button class="btn" onclick="Router.go('norm')">§ Abrir marco normativo →</button></div></div>`; };
+
+/* ============================================================
+   14. SISTEMA AMBIENTAL Y PRESIONES · análisis acumulativo y sinérgico (art. 51 LGPEJA)
+   Módulo independiente del método: inventario de proyectos y presiones existentes (pasadas y presentes),
+   vinculado a cada impacto. Alimenta por igual a Conesa, RIAM, Bojórquez, Leopold y VALIA-Core mediante
+   SUGERENCIAS trazables (nunca sobrescribe una valoración sin que el evaluador la aplique).
+   ============================================================ */
+const SA_TIPOS=['Proyecto u obra','Actividad productiva','Asentamiento humano','Infraestructura','Cambio de uso de suelo / cobertura','Fuente de emisión o descarga','Presión natural o climática','Otro'];
+const SA_CRITERIOS=['Cuenca o microcuenca hidrológica','UGA del ordenamiento ecológico','Unidad de paisaje','Polígono de influencia por buffer','Otro'];
+const SA_GRADO={1:'Bajo',2:'Medio',3:'Alto'};
+const SA_TIPO={A:'Acumulativo',S:'Sinérgico',AS:'Acumulativo y sinérgico'};
+const SA={
+  _all:false,
+  blank(){ return {delim:{nombre:'',criterio:'',superficie:'',descripcion:''},presiones:[],links:[],none:{},_migrated:false}; },
+  ensure(){ if(!DB)return null; const b=SA.blank();
+    if(!DB.sa||typeof DB.sa!=='object')DB.sa=b;
+    Object.keys(b).forEach(k=>{ if(DB.sa[k]===undefined)DB.sa[k]=b[k]; });
+    ['presiones','links'].forEach(k=>{ if(!Array.isArray(DB.sa[k]))DB.sa[k]=[]; });
+    if(!DB.sa.none||typeof DB.sa.none!=='object')DB.sa.none={};
+    if(!DB.sa.delim||typeof DB.sa.delim!=='object')DB.sa.delim=b.delim;
+    // Migra las presiones capturadas antes en el Marco normativo
+    if(!DB.sa._migrated){ const old=(DB.norm&&Array.isArray(DB.norm.presiones))?DB.norm.presiones:[];
+      old.forEach(o=>DB.sa.presiones.push({id:o.id||UID('PRS'),name:o.name||'',tipo:'Proyecto u obra',tiempo:o.tiempo||'Presente',estado:'',distancia:'',fuente:'',factores:[],descripcion:o.relacion||''}));
+      if(DB.norm)DB.norm.presiones=[]; DB.sa._migrated=true; }
+    DB.sa.presiones.forEach(p=>{ if(!Array.isArray(p.factores))p.factores=[]; });
+    // Limpieza: vínculos a impactos o presiones eliminados
+    DB.sa.links=DB.sa.links.filter(l=>Data.impact(l.impact_id)&&DB.sa.presiones.some(p=>p.id===l.pressure_id));
+    Object.keys(DB.sa.none).forEach(k=>{ if(!Data.impact(k))delete DB.sa.none[k]; });
+    return DB.sa; },
+  pressure(id){ return (DB.sa.presiones||[]).find(p=>p.id===id); },
+  pIdx(id){ return (DB.sa.presiones||[]).findIndex(p=>p.id===id)+1; },
+  linksOf(impId){ return (DB.sa.links||[]).filter(l=>l.impact_id===impId); },
+  link(impId,pid){ return (DB.sa.links||[]).find(l=>l.impact_id===impId&&l.pressure_id===pid); },
+  isNeg(imp){ return Reco.natureOf(imp)==='NEG'; },
+  evaluated(imp){ const a=Data.initialAssess(imp.id); return !!(a&&a.complete); },
+  significant(imp){ try{ return Reco.significant(imp); }catch(e){ return false; } },
+  // Presiones que comparten factor con el impacto y aún no están vinculadas
+  candidates(imp){ return (DB.sa.presiones||[]).filter(p=>(p.factores||[]).includes(imp.factor_id)&&!SA.link(imp.id,p.id)); },
+  summary(imp){ const ls=SA.linksOf(imp.id).map(l=>Object.assign({p:SA.pressure(l.pressure_id)},l)).filter(l=>l.p);
+    const acum=ls.filter(l=>l.tipo==='A'||l.tipo==='AS'), sin=ls.filter(l=>l.tipo==='S'||l.tipo==='AS');
+    const g=(arr)=>arr.reduce((m,l)=>Math.max(m,+l.grado||1),0);
+    return {ls,acum,sin,gA:g(acum),gS:g(sin),none:DB.sa.none[imp.id]||null}; },
+  status(imp){ const s=SA.summary(imp); if(s.ls.length)return 'LINKED'; if(s.none&&(s.none.just||'').trim().length>=20)return 'NONE'; return 'PENDING'; },
+  // ---- Alimentación de los métodos: sugerencias por familia ----
+  suggest(imp,M){ M=M||getMethod(); const s=SA.summary(imp); const out=[]; const has=(c)=>M.criteria.some(k=>k.code===c);
+    const fam=M.family||'';
+    if(fam==='conesa'){ if(has('SI'))out.push({code:'SI',value:s.sin.length?((s.gS>=3||s.sin.length>=2)?4:2):1,min:s.sin.length?2:1,why:s.sin.length?`${s.sin.length} presión(es) sinérgica(s), grado máx. ${SA_GRADO[s.gS]}`:'Sin presiones sinérgicas vinculadas'});
+      if(has('AC'))out.push({code:'AC',value:s.acum.length?4:1,min:s.acum.length?4:1,why:s.acum.length?`${s.acum.length} presión(es) acumulativa(s), grado máx. ${SA_GRADO[s.gA]}`:'Sin presiones acumulativas vinculadas'}); }
+    else if(fam==='riam'){ if(has('B3'))out.push({code:'B3',value:s.ls.length?3:2,min:s.ls.length?3:1,why:s.ls.length?`${s.ls.length} presión(es) acumulativa(s) o sinérgica(s) vinculada(s)`:'Sin presiones vinculadas: efecto simple'}); }
+    else if(fam==='bojorquez'){ const sc=(arr,g)=>arr.length?Math.min(9,[0,3,5,7][g]+(arr.length>=3?1:0)):0;
+      if(has('S'))out.push({code:'S',value:sc(s.sin,s.gS),min:s.sin.length?1:0,why:s.sin.length?`${s.sin.length} sinérgica(s), grado máx. ${SA_GRADO[s.gS]}`:'Sin presiones sinérgicas vinculadas'});
+      if(has('A'))out.push({code:'A',value:sc(s.acum,s.gA),min:s.acum.length?1:0,why:s.acum.length?`${s.acum.length} acumulativa(s), grado máx. ${SA_GRADO[s.gA]}`:'Sin presiones acumulativas vinculadas'}); }
+    else if(fam==='valia'){ if(has('C')){ const g=Math.max(s.gA,s.gS);
+      out.push({code:'C',value:s.ls.length&&g>=2?3:2,min:s.ls.length?2:1,why:s.ls.length?`Receptor con ${s.ls.length} presión(es) concurrente(s), grado máx. ${SA_GRADO[g]}: contexto deteriorante`:'Sin presiones concurrentes registradas: contexto normal'}); } }
+    return out; },
+  // Texto trazable para la justificación del criterio
+  reason(imp){ const s=SA.summary(imp); if(!s.ls.length)return s.none?`[Sistema ambiental] Sin presiones concurrentes: ${s.none.just}`:'';
+    return '[Sistema ambiental] '+s.ls.map(l=>`P${SA.pIdx(l.pressure_id)} ${l.p.name||'(presión)'} (${(l.p.tiempo||'').toLowerCase()}; ${SA_TIPO[l.tipo].toLowerCase()}, grado ${SA_GRADO[l.grado||1].toLowerCase()}${l.mecanismo?': '+l.mecanismo:''})`).join('; ')+'.'; },
+  // ¿La valoración actual refleja lo registrado? (piso mínimo por método)
+  mismatch(imp,type){ const M=getMethod(); const a=type==='RESIDUAL'?Data.residualAssess(imp.id):Data.initialAssess(imp.id); if(!a||!a.complete)return [];
+    return SA.suggest(imp,M).filter(x=>{ const e=(a.criteria||{})[x.code]; const v=e?((e.value||0)+(e.modifier||0)):null; return v!=null&&v<x.min; })
+      .map(x=>{ const e=a.criteria[x.code]; return Object.assign({cur:(e.value||0)+(e.modifier||0)},x); }); },
+  // ---- edición ----
+  setDelim(k,v){ SA.ensure().delim[k]=v; touch(); },
+  addP(){ SA.ensure().presiones.push({id:UID('PRS'),name:'',tipo:SA_TIPOS[0],tiempo:'Presente',estado:'',distancia:'',fuente:'',factores:[],descripcion:''}); touch(); Router.refresh(); },
+  setP(id,k,v){ const p=SA.pressure(id); if(p){ p[k]=v; touch(); } },
+  delP(id){ confirmBox('¿Eliminar esta presión y sus vínculos con impactos?',()=>{ DB.sa.presiones=DB.sa.presiones.filter(p=>p.id!==id); DB.sa.links=DB.sa.links.filter(l=>l.pressure_id!==id); SA.syncCausal(); touch(); Router.refresh(); },'Eliminar',true); },
+  pickFactors(id){ const p=SA.pressure(id); if(!p)return;
+    Modal.open('Factores que comparte «'+(p.name||'presión')+'»',
+      DB.factors.length?`<p class="small muted" style="margin-top:0">Marca los factores ambientales del proyecto sobre los que también actúa esta presión. Los impactos sobre esos factores aparecerán como <b>vínculos sugeridos</b>.</p>
+      <div class="nm-picklist">${DB.factors.map(f=>`<label class="nm-pick"><input type="checkbox" value="${esc(f.id)}" ${(p.factores||[]).includes(f.id)?'checked':''}> <span>${esc(Data.factorLabel(f))}</span></label>`).join('')}</div>`
+      :'<div class="alert info"><span class="ai">ℹ</span><span>Aún no hay factores ambientales en el proyecto.</span></div>',
+      `<button class="btn ghost" onclick="Modal.close()">Cancelar</button><button class="btn" onclick="SA._saveFactors('${esc(id)}')">Guardar</button>`,true); },
+  _saveFactors(id){ const p=SA.pressure(id); if(!p)return; p.factores=$$('#overlay .nm-pick input').filter(c=>c.checked).map(c=>c.value); touch(); Modal.close(); Router.refresh(); },
+  editLink(impId,pid){ const im=Data.impact(impId), p=SA.pressure(pid); if(!im||!p)return; const l=SA.link(impId,pid)||{tipo:'A',grado:2,mecanismo:''};
+    const shared=(p.factores||[]).includes(im.factor_id);
+    const r=(name,val,cur,lbl)=>`<label class="opt ${String(cur)===String(val)?'sel':''}" onclick="this.parentNode.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));this.classList.add('sel')" data-${name}="${val}"><span class="ol">${lbl}</span></label>`;
+    Modal.open('Vínculo presión ↔ impacto',
+      `<p style="margin-top:0"><b>P${SA.pIdx(pid)} · ${esc(p.name||'(presión)')}</b> <span class="muted">(${esc(p.tipo||'')} · ${esc(p.tiempo||'')})</span><br>→ <b>${esc(im.name)}</b><br><span class="small muted">${esc(Review.impPath(im))}</span></p>
+       ${shared?'<div class="alert info"><span class="ai">ℹ</span><span>Sugerido: la presión actúa sobre el mismo factor ambiental que el impacto.</span></div>':''}
+       <div class="field"><label>Tipo de efecto conjunto</label><div class="opts" id="saTipo">${r('t','A',l.tipo,'Acumulativo')}${r('t','S',l.tipo,'Sinérgico')}${r('t','AS',l.tipo,'Ambos')}</div>
+         <div class="hint">Acumulativo: el efecto se suma con el de la presión existente sobre el mismo receptor. Sinérgico: la combinación produce un efecto mayor que la suma de ambos.</div></div>
+       <div class="field"><label>Grado de la interacción</label><div class="opts" id="saGrado">${r('g',1,l.grado,'Bajo')}${r('g',2,l.grado,'Medio')}${r('g',3,l.grado,'Alto')}</div></div>
+       <div class="field"><label>Mecanismo</label><textarea id="saMec" placeholder="Cómo interactúan: receptor compartido, vía (escurrimiento, hábitat, cuenca atmosférica…), evidencia.">${esc(l.mecanismo||'')}</textarea></div>`,
+      `${SA.link(impId,pid)?`<button class="btn ghost danger" onclick="SA._delLink('${impId}','${pid}')">Quitar vínculo</button>`:''}<button class="btn ghost" onclick="Modal.close()">Cancelar</button><button class="btn" onclick="SA._saveLink('${impId}','${pid}')">Guardar vínculo</button>`,true); },
+  _saveLink(impId,pid){ const t=($('#saTipo .opt.sel')||{dataset:{}}).dataset.t||'A', g=+(($('#saGrado .opt.sel')||{dataset:{}}).dataset.g||2), mec=(($('#saMec')||{}).value||'').trim();
+    let l=SA.link(impId,pid); if(!l){ l={id:UID('SAL'),impact_id:impId,pressure_id:pid}; DB.sa.links.push(l); }
+    Object.assign(l,{tipo:t,grado:g,mecanismo:mec,auto:false}); delete DB.sa.none[impId]; SA.syncCausal(); audit('sa-link','impact',impId); touch(); Modal.close(); Router.refresh(); },
+  _delLink(impId,pid){ DB.sa.links=DB.sa.links.filter(l=>!(l.impact_id===impId&&l.pressure_id===pid)); SA.syncCausal(); touch(); Modal.close(); Router.refresh(); },
+  linkSuggested(){ SA.ensure(); let n=0; DB.impacts.filter(i=>SA.isNeg(i)).forEach(im=>SA.candidates(im).forEach(p=>{ DB.sa.links.push({id:UID('SAL'),impact_id:im.id,pressure_id:p.id,tipo:'A',grado:2,mecanismo:'Comparten el factor «'+((Data.factor(im.factor_id)||{}).name||'')+'».',auto:true}); delete DB.sa.none[im.id]; n++; }));
+    SA.syncCausal(); touch(); Router.refresh(); Toast.show(n?`${n} vínculo(s) sugerido(s) agregados como acumulativos de grado medio. Revisa cada uno.`:'No hay vínculos sugeridos pendientes', n?'ok':'info',6000); },
+  declareNone(impId){ const im=Data.impact(impId); if(!im)return; const cur=DB.sa.none[impId]||{};
+    Modal.open('Sin presiones concurrentes · '+im.name,
+      `<p class="small muted" style="margin-top:0">Declara que este impacto no interactúa con otros proyectos o presiones, pasadas o presentes, del sistema ambiental. Queda como sustento del análisis acumulativo del art. 51.</p>
+       <div class="field"><label>Justificación <span class="req">*</span> (mínimo 20 caracteres)</label><textarea id="saNone" placeholder="p. ej. El factor no recibe otras presiones en el sistema ambiental delimitado; no hay proyectos ni fuentes que afecten este receptor (fuente: recorrido de campo, imagen satelital 2026).">${esc(cur.just||'')}</textarea></div>`,
+      `${cur.just?`<button class="btn ghost danger" onclick="delete DB.sa.none['${impId}'];touch();Modal.close();Router.refresh()">Quitar declaración</button>`:''}<button class="btn ghost" onclick="Modal.close()">Cancelar</button><button class="btn" onclick="SA._saveNone('${impId}')">Guardar</button>`,true); },
+  _saveNone(impId){ const t=(($('#saNone')||{}).value||'').trim(); if(t.length<20){ Toast.show('Escribe una justificación de al menos 20 caracteres','warn'); return; }
+    DB.sa.none[impId]={just:t,date:todayStr(),by:DB.project.responsible||''}; touch(); Modal.close(); Router.refresh(); },
+  // ---- aplicar sugerencias en la valoración (pantalla 06) ----
+  apply(code){ const imp=Data.impact(currentImpactId); if(!imp)return; const x=SA.suggest(imp).find(s=>s.code===code); if(!x)return;
+    Assess._pick(code,x.value); const e=Assess._ensure(code); const why=SA.reason(imp);
+    if(why){ const lines=(e.justification||'').split('\n').filter(l=>!l.startsWith('[Sistema ambiental]')); lines.push(why); e.justification=lines.filter(Boolean).join('\n'); }
+    touch(); Router.refresh(); Toast.show(`${code} = ${x.value} aplicado con su sustento del sistema ambiental`,'ok'); },
+  applyAll(){ const imp=Data.impact(currentImpactId); if(!imp)return; SA.suggest(imp).forEach(x=>{ Assess._pick(x.code,x.value); const e=Assess._ensure(x.code); const why=SA.reason(imp);
+      if(why){ const lines=(e.justification||'').split('\n').filter(l=>!l.startsWith('[Sistema ambiental]')); lines.push(why); e.justification=lines.filter(Boolean).join('\n'); } });
+    touch(); Router.refresh(); Toast.show('Sugerencias del sistema ambiental aplicadas','ok'); },
+  panel(imp){ SA.ensure(); const M=getMethod(); const s=SA.summary(imp); const st=SA.status(imp); const cand=SA.candidates(imp);
+    const as=Assess.type==='RESIDUAL'?Data.residualAssess(imp.id):Data.initialAssess(imp.id);
+    const sug=SA.suggest(imp,M);
+    const cur=(code)=>{ const e=as&&as.criteria?as.criteria[code]:null; return e&&e.value!=null?(e.value+(e.modifier||0)):null; };
+    const rows=sug.map(x=>{ const c=cur(x.code); const crit=M.criteria.find(k=>k.code===x.code)||{}; const lbl=(crit.scale||[]).find(sv=>sv.v===x.value);
+      const okv=c!=null&&c>=x.min; return `<tr><td class="mono"><b>${esc(x.code)}</b> <span class="muted">${esc(crit.name||'')}</span></td><td>${c==null?'—':c}</td>
+        <td><b>${x.value}</b>${lbl?` <span class="muted small">${esc(lbl.l)}</span>`:''}<div class="small muted">${esc(x.why)}</div></td>
+        <td>${c!=null&&!okv?'<span class="nm-pill ncont">No refleja lo registrado</span>':c===x.value?'<span class="nm-pill nok">Coincide</span>':''}</td>
+        <td>${c===x.value?'':`<button class="btn ghost sm" onclick="SA.apply('${x.code}')">Aplicar</button>`}</td></tr>`; }).join('');
+    const links=s.ls.map(l=>`<div class="sa-link"><span class="sa-pid">P${SA.pIdx(l.pressure_id)}</span> <b>${esc(l.p.name||'(presión)')}</b> <span class="muted small">${esc(l.p.tiempo||'')} · ${esc(SA_TIPO[l.tipo])} · grado ${esc(SA_GRADO[l.grado||1].toLowerCase())}${l.mecanismo?' · '+esc(l.mecanismo):''}</span>${l.auto?' <span class="nm-pill nobs">Sugerido · sin revisar</span>':''}</div>`).join('');
+    return `<div class="card sa-card"><div class="hd"><h3>Sistema ambiental y presiones</h3><span class="nm-art">Art. 51 LGPEJA</span></div><div class="bd">
+      ${st==='LINKED'?links:st==='NONE'?`<div class="small"><span class="nm-pill nok">Sin presiones concurrentes</span> ${esc(s.none.just)}</div>`
+        :`<div class="alert warn" style="margin-bottom:8px"><span class="ai">⚠</span><span>Este impacto aún no tiene análisis acumulativo: vincúlalo a las presiones del sistema ambiental o declara que no hay presiones concurrentes.${cand.length?` Hay <b>${cand.length}</b> presión(es) que comparten su factor.`:''}</span></div>`}
+      <div class="rowbtns" style="margin:8px 0 4px"><button class="btn ghost sm" onclick="SA.focus('${imp.id}')">⊛ ${st==='PENDING'?'Analizar en Sistema ambiental':'Editar vínculos'}</button>${st!=='LINKED'?`<button class="btn ghost sm" onclick="SA.declareNone('${imp.id}')">Sin presiones concurrentes</button>`:''}</div>
+      ${sug.length?`<div class="nm-sub">Efecto en ${esc(M.name)} (${Assess.type==='RESIDUAL'?'residual':'inicial'})</div>
+        <table class="tbl nm-tbl"><thead><tr><th>Criterio</th><th>Actual</th><th>Sugerido</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>
+        ${sug.some(x=>cur(x.code)!==x.value)?`<div class="rowbtns" style="margin-top:6px"><button class="btn sm" onclick="SA.applyAll()">Aplicar todas las sugerencias</button></div>`:''}
+        <div class="small muted" style="margin-top:6px">Sugerencia, no imposición: al aplicarla se escribe en la justificación del criterio qué presiones la sustentan.</div>`
+       :`<div class="small muted" style="margin-top:6px">${esc(M.name)} no tiene criterios de sinergia o acumulación. El análisis se documenta en el reporte (anexo de efectos acumulativos y sinérgicos) y puedes citarlo en la justificación de los criterios.</div>`}
+    </div></div>`; },
+  focus(impId){ SA._focus=impId; Router.go('sa'); setTimeout(()=>{ const el=document.getElementById('sarow_'+impId); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.remove('rv-flash'); void el.offsetWidth; el.classList.add('rv-flash'); } },80); },
+  // ---- red causal: presiones externas como nodos ----
+  syncCausal(){ if(!DB||typeof Causal==='undefined')return; SA.ensure(); DB.causalNodes=DB.causalNodes||[]; DB.causalEdges=DB.causalEdges||[];
+    // 1) quitar las aristas automáticas de presiones externas; 2) recrearlas desde los vínculos vigentes
+    const extOld=new Set(DB.causalNodes.filter(n=>n.type==='EXTERNAL').map(n=>n.id));
+    DB.causalEdges=DB.causalEdges.filter(e=>!(extOld.has(e.source)&&e.auto));
+    DB.sa.links.forEach(l=>{ const p=SA.pressure(l.pressure_id); if(!p||!Data.impact(l.impact_id))return;
+      const pn=Causal.ensureNode('EXTERNAL',p.id,p.name); pn.label=p.name; const inn=Causal.ensureNode('IMPACT',l.impact_id);
+      (l.tipo==='AS'?['ACUMULA','SINERGIZA']:[l.tipo==='S'?'SINERGIZA':'ACUMULA']).forEach(rel=>{
+        if(!DB.causalEdges.some(e=>e.source===pn.id&&e.target===inn.id&&e.relation===rel)) DB.causalEdges.push({id:UID('CE'),source:pn.id,target:inn.id,relation:rel,auto:true}); }); });
+    const used=new Set(DB.causalEdges.map(e=>e.source));
+    DB.causalNodes=DB.causalNodes.filter(n=>n.type!=='EXTERNAL'||(SA.pressure(n.ref_id)&&used.has(n.id))); }
+};
+
+/* ---------- Pantalla 05B · Sistema ambiental y presiones ---------- */
+Screens.sa=function(){
+  const sa=SA.ensure(); const M=getMethod(); const P=sa.presiones;
+  const neg=DB.impacts.filter(i=>SA.isNeg(i));
+  const rowsImp=(SA._all?DB.impacts:neg.filter(i=>SA.evaluated(i)||SA.linksOf(i.id).length)).slice();
+  const sig=neg.filter(i=>SA.significant(i)); const sigOk=sig.filter(i=>SA.status(i)!=='PENDING').length;
+  const nA=sa.links.filter(l=>l.tipo!=='S').length, nS=sa.links.filter(l=>l.tipo!=='A').length;
+  const mism=DB.impacts.filter(i=>SA.mismatch(i,'INITIAL').length).length;
+  const nCand=neg.reduce((n,i)=>n+SA.candidates(i).length,0);
+  const inp=(val,call,ph,type)=>`<input type="${type||'text'}" value="${esc(val||'')}" placeholder="${esc(ph||'')}" oninput="${call}">`;
+  const sel=(val,opts,call)=>`<select onchange="${call}">${opts.map(o=>`<option ${val===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  const inv=P.map((p,i)=>`<tr><td class="mono"><b>P${i+1}</b></td>
+    <td>${inp(p.name,`SA.setP('${p.id}','name',this.value)`,'Proyecto, actividad o presión')}</td>
+    <td>${sel(p.tipo,SA_TIPOS,`SA.setP('${p.id}','tipo',this.value)`)}</td>
+    <td>${sel(p.tiempo||'Presente',['Pasado','Presente'],`SA.setP('${p.id}','tiempo',this.value)`)}</td>
+    <td>${inp(p.estado,`SA.setP('${p.id}','estado',this.value)`,'En operación, autorizado…')}</td>
+    <td style="width:90px">${inp(p.distancia,`SA.setP('${p.id}','distancia',this.value)`,'km','number')}</td>
+    <td>${inp(p.fuente,`SA.setP('${p.id}','fuente',this.value)`,'Gaceta, MIA, imagen 2026…')}</td>
+    <td><button class="btn ghost sm" onclick="SA.pickFactors('${p.id}')">${(p.factores||[]).length?(p.factores.length+' factor(es)'):'Factores'}</button></td>
+    <td><button class="btn ghost sm" title="Eliminar" onclick="SA.delP('${p.id}')">×</button></td></tr>
+    <tr class="sa-desc"><td></td><td colspan="8">${inp(p.descripcion,`SA.setP('${p.id}','descripcion',this.value)`,'Descripción: qué genera la presión, extensión, tendencia del receptor…')}</td></tr>`).join('');
+  const cell=(im,p)=>{ const l=SA.link(im.id,p.id); const cand=!l&&(p.factores||[]).includes(im.factor_id);
+    const txt=l?({A:'A',S:'S',AS:'A+S'})[l.tipo]+'<sub>'+(l.grado||1)+'</sub>'+(l.auto?'*':''):cand?'?':'';
+    return `<td class="sa-cell ${l?'on g'+(l.grado||1):''} ${cand?'cand':''}" title="${esc((l?SA_TIPO[l.tipo]+' · grado '+SA_GRADO[l.grado||1]+(l.auto?' · sugerido sin revisar':''):cand?'Sugerido: comparten factor':'Sin vínculo')+' — P'+SA.pIdx(p.id)+' '+(p.name||''))}" onclick="SA.editLink('${im.id}','${p.id}')">${txt}</td>`; };
+  const stChip=(im)=>{ const st=SA.status(im); const n=SA.linksOf(im.id).length;
+    return st==='LINKED'?`<span class="nm-pill nok">${n} vínculo(s)</span>`:st==='NONE'?'<span class="nm-pill natt">Sin presiones (justificado)</span>':(SA.significant(im)?'<span class="nm-pill ncont">Pendiente</span>':'<span class="nm-pill gray">Pendiente</span>'); };
+  const mtx=rowsImp.map(im=>{ const a=Data.initialAssess(im.id); const ci=a&&a.complete?M.clsInfo(a.cls):null;
+    return `<tr id="sarow_${im.id}" class="${SA._focus===im.id?'sa-focus':''}"><td class="sa-imp"><b>${esc(im.name)}</b><div class="small muted">${esc(Review.impPath(im))}</div></td>
+      <td>${ci?`<span class="chip ${ci.cls}">${esc(ci.label)}</span>`:'<span class="chip gray">Sin valorar</span>'}</td>
+      ${P.map(p=>cell(im,p)).join('')}
+      <td>${stChip(im)}${SA.status(im)!=='LINKED'?`<div><button class="rv-ok" onclick="SA.declareNone('${im.id}')">${SA.status(im)==='NONE'?'✎ Editar declaración':'Sin presiones concurrentes'}</button></div>`:''}</td></tr>`; }).join('');
+  const eff=DB.impacts.filter(im=>SA.linksOf(im.id).length).map(im=>{ const sg=SA.suggest(im,M); const a=Data.initialAssess(im.id); const mm=SA.mismatch(im,'INITIAL');
+    const cur=(c)=>{ const e=a&&a.criteria?a.criteria[c]:null; return e&&e.value!=null?e.value+(e.modifier||0):'—'; };
+    return `<tr><td>${esc(im.name)}</td><td>${sg.length?sg.map(x=>`<span class="mono">${x.code}</span> ${cur(x.code)} → <b>${x.value}</b>`).join('<br>'):'<span class="muted small">El método no tiene criterios de sinergia/acumulación</span>'}</td>
+      <td>${!sg.length?'<span class="nm-pill gray">Solo reporte</span>':!a||!a.complete?'<span class="nm-pill gray">Sin valorar</span>':mm.length?`<span class="nm-pill ncont">No refleja (${mm.map(x=>x.code).join(', ')})</span>`:'<span class="nm-pill nok">Refleja lo registrado</span>'}</td>
+      <td><button class="btn ghost sm" onclick="Assess.edit('${im.id}','INITIAL')">Ir a valorar →</button></td></tr>`; }).join('');
+  SA._focus=null;
+  return `<div class="page-head"><div class="titles"><div class="step-tag">Paso 05B · Análisis acumulativo</div><h2>Sistema ambiental y presiones</h2>
+    <div class="sub">Inventario de proyectos y presiones existentes (pasadas y presentes) del sistema ambiental y su vínculo con cada impacto. Es <b>independiente del método</b>: alimenta por igual a Conesa, RIAM, Bojórquez, Leopold y VALIA-Core, y sustenta el análisis de efectos acumulativos y sinérgicos del <b>art. 51 LGPEJA</b>.</div></div>
+    <div class="rowbtns">${nCand?`<button class="btn ghost" onclick="SA.linkSuggested()">⇢ Vincular ${nCand} sugerido(s)</button>`:''}<button class="btn" onclick="SA.addP()">＋ Presión</button></div></div>
+  <div class="stats">
+    <div class="stat compat"><span class="bar"></span><div class="v">${P.length}</div><div class="l">Presiones · ${P.filter(p=>p.tiempo==='Pasado').length} pasadas, ${P.filter(p=>p.tiempo!=='Pasado').length} presentes</div></div>
+    <div class="stat ${sig.length&&sigOk<sig.length?'sever':'compat'}"><span class="bar"></span><div class="v">${sigOk}/${sig.length}</div><div class="l">Impactos significativos con análisis</div></div>
+    <div class="stat moder"><span class="bar"></span><div class="v">${nA} · ${nS}</div><div class="l">Vínculos acumulativos · sinérgicos</div></div>
+    <div class="stat ${mism?'critic':'compat'}"><span class="bar"></span><div class="v">${mism}</div><div class="l">Valoraciones que no reflejan lo registrado</div></div>
+  </div>
+
+  <div class="card" id="sa-delim"><div class="hd"><h3>Delimitación del sistema ambiental</h3><span class="nm-art">Art. 51-II-b</span></div><div class="bd">
+    <div class="grid3">
+      <div class="field"><label>Nombre</label>${inp(sa.delim.nombre||DB.project.environmental_system,"SA.setDelim('nombre',this.value)",'p. ej. Microcuenca Río Acalpican')}</div>
+      <div class="field"><label>Criterio de delimitación</label><select onchange="SA.setDelim('criterio',this.value)"><option value="">—</option>${SA_CRITERIOS.map(o=>`<option ${sa.delim.criterio===o?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
+      <div class="field"><label>Superficie (ha)</label>${inp(sa.delim.superficie||DB.project.region_area,"SA.setDelim('superficie',this.value)",'0','number')}</div>
+    </div>
+    <div class="field"><label>Justificación de la delimitación</label><textarea oninput="SA.setDelim('descripcion',this.value)" placeholder="Por qué ese límite contiene los receptores y las presiones que interactúan con el proyecto.">${esc(sa.delim.descripcion||'')}</textarea></div>
+  </div></div>
+
+  <div class="card" id="sa-inv"><div class="hd"><h3>Inventario de proyectos y presiones</h3><span class="nm-art">Art. 51</span></div><div class="bd" style="overflow-x:auto">
+    ${P.length?`<table class="tbl nm-tbl sa-inv"><thead><tr><th>ID</th><th>Proyecto o presión</th><th>Tipo</th><th>Temporalidad</th><th>Estado</th><th>Dist. (km)</th><th>Fuente</th><th>Factores</th><th></th></tr></thead><tbody>${inv}</tbody></table>`
+      :`<div class="empty"><div class="ic">⊛</div><h4>Sin presiones registradas</h4><p>Registra otros proyectos, actividades o presiones que actúan sobre los mismos receptores (la ley pide considerar las del pasado y las presentes). Marca los factores que comparten para obtener vínculos sugeridos.</p><button class="btn" onclick="SA.addP()">＋ Primera presión</button></div>`}
+  </div></div>
+
+  <div class="card" id="sa-mtx"><div class="hd"><h3>Matriz impacto × presión</h3><span class="desc small muted">Clic en una celda para vincular · A = acumulativo · S = sinérgico · subíndice = grado · ? = sugerido · * = vinculado automáticamente, sin revisar</span></div><div class="bd" style="overflow-x:auto">
+    <div class="rowbtns" style="margin-bottom:8px"><label class="nm-chk" style="margin:0"><input type="checkbox" ${SA._all?'checked':''} onchange="SA._all=this.checked;Router.refresh()"> <span>Mostrar todos los impactos (incluye positivos y sin valorar)</span></label></div>
+    ${rowsImp.length?`<table class="tbl sa-mtx"><thead><tr><th>Impacto</th><th>Significancia</th>${P.map((p,i)=>`<th class="sa-ph" title="${esc(p.name||'')}">P${i+1}</th>`).join('')}<th>Estado</th></tr></thead><tbody>${mtx}</tbody></table>`
+      :'<div class="small muted">No hay impactos negativos valorados. Activa «Mostrar todos los impactos» o valora primero.</div>'}
+  </div></div>
+
+  ${eff?`<div class="card"><div class="hd"><h3>Efecto en la valoración · ${esc(M.name)}</h3><span class="desc small muted">Valoración inicial: actual → sugerido</span></div><div class="bd" style="padding:0;overflow-x:auto">
+    <table class="tbl"><thead><tr><th>Impacto</th><th>Criterios</th><th>Estado</th><th></th></tr></thead><tbody>${eff}</tbody></table></div></div>`:''}
+  <div class="small muted">Las sugerencias se calculan con el método activo y nunca cambian una valoración por sí solas: se aplican desde la pantalla 06 y quedan escritas en la justificación del criterio. Los vínculos también aparecen en la Red causal como «Presión externa».</div>`;
+};
+
+/* ---------- Reporte: anexo de efectos acumulativos y sinérgicos ---------- */
+Report._sa=function(){ const sa=SA.ensure(); if(!sa.presiones.length&&!Object.keys(sa.none).length)return '';
+  const M=getMethod();
+  const inv=sa.presiones.map((p,i)=>`<tr><td class="rmono">P${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.tipo)}</td><td>${esc(p.tiempo)}</td><td>${esc(p.estado||'')}</td><td>${esc(p.distancia||'')}</td><td>${esc((p.factores||[]).map(id=>(Data.factor(id)||{}).name).filter(Boolean).join(', '))}</td><td>${esc(p.fuente||'')}</td></tr>`).join('');
+  const imps=DB.impacts.filter(im=>SA.linksOf(im.id).length||sa.none[im.id]);
+  const rows=imps.map(im=>{ const s=SA.summary(im); const a=Data.initialAssess(im.id); const sg=SA.suggest(im,M);
+    const v=sg.map(x=>{ const e=a&&a.criteria?a.criteria[x.code]:null; return `${x.code}=${e&&e.value!=null?e.value+(e.modifier||0):'—'}`; }).join(', ');
+    return `<tr><td>${esc(im.name)}</td><td>${s.ls.length?s.ls.map(l=>`P${SA.pIdx(l.pressure_id)} ${esc(SA_TIPO[l.tipo].toLowerCase())}, grado ${esc(SA_GRADO[l.grado||1].toLowerCase())}${l.mecanismo?': '+esc(l.mecanismo):''}`).join('<br>'):'Sin presiones concurrentes: '+esc(s.none.just)}</td><td class="rmono">${esc(v||'—')}</td></tr>`; }).join('');
+  return `<section class="rblock">${Report._h('B','Anexo · Efectos acumulativos y sinérgicos')}
+    <p>Sistema ambiental: <b>${esc(sa.delim.nombre||DB.project.environmental_system||'—')}</b>${sa.delim.criterio?` (criterio: ${esc(sa.delim.criterio)})`:''}${(sa.delim.superficie||DB.project.region_area)?`, ${esc(sa.delim.superficie||DB.project.region_area)} ha`:''}. ${esc(sa.delim.descripcion||'')}</p>
+    <p>Conforme al art. 51 de la LGPEJA, se identificaron ${sa.presiones.length} proyecto(s) o presión(es) del pasado o del presente que interactúan con los receptores del proyecto, y se vincularon con los impactos que pueden incrementar su efecto.</p>
+    ${inv?`<table class="rtbl"><thead><tr><th>ID</th><th>Proyecto o presión</th><th>Tipo</th><th>Temporalidad</th><th>Estado</th><th>Dist. (km)</th><th>Factores compartidos</th><th>Fuente</th></tr></thead><tbody>${inv}</tbody></table>`:''}
+    ${rows?`<table class="rtbl"><thead><tr><th>Impacto</th><th>Interacción con presiones</th><th>Criterios (${esc(M.name)})</th></tr></thead><tbody>${rows}</tbody></table>`:''}</section>`; };
+Report._buildBaseSA=Report.build;
+Report.build=function(){ const h=Report._buildBaseSA(); const x=Report._sa(); return x?h.replace(/<\/div>\s*$/, x+'</div>'):h; };
+
+/* ---------- Valoración (06): panel del sistema ambiental ---------- */
+Screens._assessBaseSA=Screens.assess;
+Screens.assess=function(){ const h=Screens._assessBaseSA(); const imp=currentImpactId?Data.impact(currentImpactId):null; if(!imp)return h;
+  const mark='<div class="card"><div class="hd"><h3>Criterios de caracterización</h3>'; const i=h.indexOf(mark); if(i<0)return h;
+  let panel=''; try{ panel=SA.panel(imp); }catch(e){ console.error(e); }
+  return h.slice(0,i)+panel+h.slice(i); };
+
+/* ---------- Red causal: nodo «Presión externa» ---------- */
+Causal.TYPE_STYLE.EXTERNAL={fill:'#F3E8F6',stroke:'#7B3F8C',text:'#5B2A6A',lbl:'Presión externa'};
+Causal._aliveBaseSA=Causal._alive; Causal._alive=function(n){ if(n.type==='EXTERNAL')return !!(DB.sa&&SA.pressure(n.ref_id)); return Causal._aliveBaseSA(n); };
+Causal._labelBaseSA=Causal._label; Causal._label=function(n){ if(n&&n.type==='EXTERNAL'){ const p=DB.sa?SA.pressure(n.ref_id):null; return p?('P'+SA.pIdx(p.id)+' '+(p.name||'Presión externa')):(n.label||'Presión externa'); } return Causal._labelBaseSA(n); };
+Screens._causalBaseSA=Screens.causal; Screens.causal=function(){ try{ SA.syncCausal(); }catch(e){} return Screens._causalBaseSA(); };
+
+/* ---------- Navegación y migración ---------- */
+(function(){ const j=SCREENS.findIndex(s=>s.id==='impacts'); if(!SCREENS.some(s=>s.id==='sa')) SCREENS.splice(j+1,0,{id:'sa',grp:'Evaluación',n:'05B',icon:'⊛',label:'Sistema ambiental'}); })();
+Nav._badgeBaseSA=Nav.badge; Nav.badge=function(id){ if(id==='sa'&&DB){ try{ SA.ensure(); const n=DB.impacts.filter(i=>SA.isNeg(i)&&SA.significant(i)&&SA.status(i)==='PENDING').length; if(n)return `<span class="badge" style="background:#D9781E;color:#fff">${n}</span>`; return DB.sa.presiones.length?`<span class="badge">${DB.sa.presiones.length}</span>`:''; }catch(e){ return ''; } } return Nav._badgeBaseSA(id); };
+const _migrateBaseSA=migrate; migrate=function(d){ d=_migrateBaseSA(d); const keep=DB; DB=d; try{ SA.ensure(); }finally{ DB=keep; } return d; };
+const _blankBaseSA=blankProject; blankProject=function(){ const d=_blankBaseSA(); d.sa=SA.blank(); d.sa._migrated=true; return d; };
+
+</script>
 
 <style>
 /* ============================================================
@@ -5541,6 +6385,66 @@ document.addEventListener('DOMContentLoaded',boot);
   .rsheet,.rmeasure,.rmatrix,tr{page-break-inside:avoid}
   .rcover{page-break-after:always}
 }
+/* ---- Verificación normativa LGPEJA ---- */
+.nm-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.nm-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.nm-tabs button.on{background:var(--brand-l);border-color:var(--brand);color:var(--brand-d)}
+.nm-pill{display:inline-block;font-size:11px;font-weight:700;border-radius:10px;padding:2px 9px;white-space:nowrap;background:var(--surface-2);color:var(--ink-2)}
+.nm-lvl{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.nneg{background:#FBE3E1;color:#A3271B}.nm-lvl.nneg{background:#C0392B;color:#fff}
+.ncont{background:#FDEBD8;color:#9A4B07}.nm-lvl.ncont{background:#D9781E;color:#fff}
+.nproc{background:#DDEBF7;color:#1F4E79}.nm-lvl.nproc{background:#2E6DA4;color:#fff}
+.nobs{background:#FFF4C9;color:#7A5B00}.nm-lvl.nobs{background:#E0B526;color:#3a2c00}
+.npend{background:#ECEDEF;color:#5A6068}.nm-lvl.npend{background:#8A9099;color:#fff}
+.nok{background:#DFF1E4;color:#1E6B39}.natt{background:#E4ECF7;color:#2B4C7E}
+.nm-pill.gray{background:var(--surface-2);color:var(--ink-3)}
+.nm-art{font-family:var(--mono);font-size:11px;color:var(--ink-3);white-space:nowrap}
+.card .hd .nm-art{margin-left:auto}
+.nm-item{grid-template-columns:96px 1fr auto}
+.nm-item .rv-where span{color:var(--ink-2)}
+.nm-banner{border:1px solid var(--line);border-left:5px solid #8A9099;border-radius:9px;padding:11px 14px;margin-bottom:16px;font-size:12.5px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.nm-banner.nneg{border-left-color:#C0392B;background:#FFF7F6;color:inherit}.nm-banner.ncont{border-left-color:#D9781E;background:#FFFAF3;color:inherit}
+.nm-banner.nproc{border-left-color:#2E6DA4;background:#F6FAFE;color:inherit}.nm-banner.ok{border-left-color:#2E8B57;background:#F5FBF7}
+.nm-bstat{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nm-pct{font-weight:700;margin-left:auto}
+.nm-chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:5px 0;cursor:pointer;line-height:1.35}
+.nm-chk input{width:auto;flex:none}
+.nm-fr{display:flex;flex-direction:column}
+.nm-fr.two{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.nm-sub{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-2);margin:14px 0 6px;border-top:1px solid var(--line-2);padding-top:10px}
+.nm-tbl td{padding:6px 6px;vertical-align:top}.nm-tbl input,.nm-tbl select{padding:7px 8px;font-size:13px}
+.nm-mtx td{vertical-align:top;font-size:12.5px}
+.nm-picklist{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.nm-pick{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line-2);font-size:13px;cursor:pointer}
+.nm-pick input{width:auto;flex:none;margin-top:3px}
+@media (max-width:900px){.nm-fr.two{grid-template-columns:1fr}.nm-item{grid-template-columns:1fr}}
+
+.nm-stale{margin-top:8px;padding:8px 10px;border-radius:7px;background:#FFF3CD;border:1px solid #E9C46A;color:#5C4400;font-size:12.5px;line-height:1.45}
+.nm-lvl.nstale{background:#E9C46A;color:#3A2B00}
+#nmbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;max-width:min(980px,calc(100vw - 32px));
+  background:#0F2E2C;color:#E9F2F1;border-radius:12px;padding:9px 10px 9px 14px;box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:12.5px;animation:pop .2s ease}
+#nmbar .rb-tag{background:#2A6F6A;border-radius:6px;padding:2px 8px;font-weight:700;font-size:11px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+#nmbar .rb-msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nmbar .rb-ok{color:#9FE0B0}
+#nmbar .btn.ghost{background:transparent;color:#E9F2F1;border-color:#3F6663}
+#nmbar .rb-x{background:none;border:0;color:#9FB7B5;cursor:pointer;font-size:14px;padding:4px}
+#nmbar .rb-tag{background:#8E3B2F}
+#nmbar .nm-lvl{flex:none}
+@media (max-width:760px){#nmbar .rb-msg{display:none}}
+/* ---- Sistema ambiental y presiones ---- */
+.sa-mtx td,.sa-mtx th{vertical-align:middle}
+.sa-mtx .sa-imp{min-width:240px}
+.sa-ph{text-align:center!important;min-width:46px}
+.sa-cell{text-align:center;cursor:pointer;font-family:var(--mono);font-weight:700;border-left:1px solid var(--line-2);min-width:46px;user-select:none}
+.sa-cell:hover{background:var(--brand-l)!important}
+.sa-cell.cand{color:#7B3F8C;background:repeating-linear-gradient(45deg,#fff,#fff 4px,#F6EEF8 4px,#F6EEF8 8px)}
+.sa-cell.on.g1{background:#F2E7F5;color:#5B2A6A}.sa-cell.on.g2{background:#DCC2E4;color:#4A1F58}.sa-cell.on.g3{background:#9C5CB0;color:#fff}
+.sa-cell sub{font-size:9px}
+.sa-inv tr.sa-desc td{border-bottom:2px solid var(--line);padding-top:0}
+.sa-focus td{background:#FFF8E1}
+.sa-card .sa-link{font-size:13px;padding:4px 0;border-bottom:1px dashed var(--line-2)}
+.sa-pid{font-family:var(--mono);font-size:11px;background:#F2E7F5;color:#5B2A6A;border-radius:5px;padding:1px 6px}
+
 </style>
 </body>
 </html>
